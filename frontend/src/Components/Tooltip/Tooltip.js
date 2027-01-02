@@ -5,7 +5,6 @@ import { Manager, Popper, Reference } from 'react-popper';
 import Portal from 'Components/Portal';
 import { kinds, tooltipPositions } from 'Helpers/Props';
 import dimensions from 'Styles/Variables/dimensions';
-import { isMobile as isMobileUtil } from 'Utilities/browser';
 import styles from './Tooltip.css';
 
 let maxWidth = null;
@@ -36,6 +35,7 @@ class Tooltip extends Component {
 
     this._scheduleUpdate = null;
     this._closeTimeout = null;
+    this._pointerType = null;
     this._maxWidth = maxWidth || getMaxWidth();
 
     this.state = {
@@ -92,8 +92,23 @@ class Tooltip extends Component {
   };
 
   onClick = () => {
-    if (isMobileUtil()) {
+    // The pointer type of the click itself is missing or wrong in some browsers.
+    if (this._pointerType === 'touch') {
+      this._closeTimeout = clearTimeout(this._closeTimeout);
       this.setState({ isOpen: !this.state.isOpen });
+    } else if (this._pointerType === 'pen') {
+      // A pen hovers like a mouse, leaving the anchor closes the tooltip.
+      this.onMouseEnter();
+    }
+  };
+
+  onAnchorPointerEnter = ({ pointerType }) => {
+    this._pointerType = pointerType;
+
+    // A tap enters right before the click, which would toggle
+    // the tooltip closed again.
+    if (pointerType !== 'touch') {
+      this.onMouseEnter();
     }
   };
 
@@ -106,6 +121,7 @@ class Tooltip extends Component {
   };
 
   onMouseLeave = () => {
+    clearTimeout(this._closeTimeout);
     this._closeTimeout = setTimeout(() => {
       this.setState({ isOpen: false });
     }, 100);
@@ -133,7 +149,7 @@ class Tooltip extends Component {
               ref={ref}
               className={className}
               onClick={this.onClick}
-              onMouseEnter={this.onMouseEnter}
+              onPointerEnter={this.onAnchorPointerEnter}
               onMouseLeave={this.onMouseLeave}
             >
               {anchor}
