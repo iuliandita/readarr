@@ -91,14 +91,12 @@ class Tooltip extends Component {
     this.setState({ width });
   };
 
-  onClick = ({ nativeEvent }) => {
-    // Not every browser sends the pointer type with a click.
-    const pointerType = nativeEvent.pointerType || this._pointerType;
-
-    if (pointerType === 'touch') {
+  onClick = () => {
+    // The pointer type of the click itself is missing or wrong in some browsers.
+    if (this._pointerType === 'touch') {
       this._closeTimeout = clearTimeout(this._closeTimeout);
       this.setState({ isOpen: !this.state.isOpen });
-    } else if (pointerType === 'pen') {
+    } else if (this._pointerType === 'pen') {
       // A pen hovers like a mouse, leaving the anchor closes the tooltip.
       this.onMouseEnter();
     }
