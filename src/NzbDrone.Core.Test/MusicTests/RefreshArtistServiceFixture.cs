@@ -275,6 +275,12 @@ namespace NzbDrone.Core.Test.MusicTests
 
             GivenNewAuthorInfo(newAuthorInfo);
 
+            // deleting an author removes its history
+            var history = new List<EntityHistory> { new EntityHistory { Id = 1, AuthorId = existing.Id } };
+            Mocker.GetMock<IHistoryService>()
+                .Setup(x => x.GetByAuthor(existing.Id, null))
+                .Returns(() => new List<EntityHistory>(history));
+
             var seq = new MockSequence();
 
             // Make sure that the author is updated before we refresh the books
@@ -289,7 +295,8 @@ namespace NzbDrone.Core.Test.MusicTests
 
             Mocker.GetMock<IAuthorService>(MockBehavior.Strict)
                 .InSequence(seq)
-                .Setup(x => x.DeleteAuthor(existing.Id, It.IsAny<bool>(), false));
+                .Setup(x => x.DeleteAuthor(existing.Id, It.IsAny<bool>(), false))
+                .Callback(() => history.Clear());
 
             Mocker.GetMock<IAuthorService>(MockBehavior.Strict)
                 .InSequence(seq)
@@ -319,6 +326,10 @@ namespace NzbDrone.Core.Test.MusicTests
 
             Mocker.GetMock<IBookService>()
                 .Verify(v => v.UpdateMany(It.Is<List<Book>>(x => x.Count == _books.Count)));
+
+            // the history moves to the retained author
+            Mocker.GetMock<IHistoryService>()
+                .Verify(v => v.UpdateMany(It.Is<List<EntityHistory>>(x => x.Count == 1 && x[0].AuthorId == clash.Id)));
 
             ExceptionVerification.ExpectedWarns(1);
         }

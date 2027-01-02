@@ -199,12 +199,13 @@ namespace NzbDrone.Core.Books
             var books = _bookService.GetBooksByAuthor(local.Id);
             books.ForEach(x => x.AuthorMetadataId = target.AuthorMetadataId);
             _bookService.UpdateMany(books);
-            _authorService.DeleteAuthor(local.Id, false);
 
-            // Update history entries to new id
+            // Update history entries to new id, before the delete below removes what still has the old one
             var items = _historyService.GetByAuthor(local.Id, null);
             items.ForEach(x => x.AuthorId = target.Id);
             _historyService.UpdateMany(items);
+
+            _authorService.DeleteAuthor(local.Id, false);
 
             // We know we need to update tags as author id has changed
             return UpdateResult.UpdateTags;
