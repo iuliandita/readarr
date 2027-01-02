@@ -97,6 +97,16 @@ class Tooltip extends Component {
     }
   };
 
+  onAnchorMouseEnter = () => {
+    // Mobile fires mouse enter right before click, which would toggle
+    // the tooltip closed again on the first tap.
+    if (isMobileUtil()) {
+      return;
+    }
+
+    this.onMouseEnter();
+  };
+
   onMouseEnter = () => {
     if (this._closeTimeout) {
       this._closeTimeout = clearTimeout(this._closeTimeout);
@@ -106,6 +116,7 @@ class Tooltip extends Component {
   };
 
   onMouseLeave = () => {
+    clearTimeout(this._closeTimeout);
     this._closeTimeout = setTimeout(() => {
       this.setState({ isOpen: false });
     }, 100);
@@ -133,7 +144,7 @@ class Tooltip extends Component {
               ref={ref}
               className={className}
               onClick={this.onClick}
-              onMouseEnter={this.onMouseEnter}
+              onMouseEnter={this.onAnchorMouseEnter}
               onMouseLeave={this.onMouseLeave}
             >
               {anchor}
