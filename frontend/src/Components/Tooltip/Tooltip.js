@@ -5,7 +5,6 @@ import { Manager, Popper, Reference } from 'react-popper';
 import Portal from 'Components/Portal';
 import { kinds, tooltipPositions } from 'Helpers/Props';
 import dimensions from 'Styles/Variables/dimensions';
-import { isMobile as isMobileUtil } from 'Utilities/browser';
 import styles from './Tooltip.css';
 
 let maxWidth = null;
@@ -36,6 +35,7 @@ class Tooltip extends Component {
 
     this._scheduleUpdate = null;
     this._closeTimeout = null;
+    this._pointerType = null;
     this._maxWidth = maxWidth || getMaxWidth();
 
     this.state = {
@@ -92,12 +92,16 @@ class Tooltip extends Component {
   };
 
   onClick = () => {
-    if (isMobileUtil()) {
+    if (this._pointerType === 'touch') {
       this.setState({ isOpen: !this.state.isOpen });
+    } else if (this._pointerType === 'pen') {
+      this.onMouseEnter();
     }
   };
 
   onAnchorPointerEnter = ({ pointerType }) => {
+    this._pointerType = pointerType;
+
     // A tap enters right before the click, which would toggle
     // the tooltip closed again.
     if (pointerType !== 'touch') {
