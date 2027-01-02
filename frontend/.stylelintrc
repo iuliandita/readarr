@@ -86,6 +86,7 @@
           "z-index",
           "display",
           "visibility",
+          "place-content",
           "align-content",
           "align-items",
           "align-self",
