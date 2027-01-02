@@ -219,8 +219,9 @@ export const defaultState = {
 };
 
 export const persistState = [
-  'releases.selectedFilterKey',
+  'releases.book.selectedFilterKey',
   'releases.book.customFilters',
+  'releases.author.selectedFilterKey',
   'releases.author.customFilters'
 ];
 
