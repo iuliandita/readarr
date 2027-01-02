@@ -3,7 +3,7 @@ import React, { Component } from 'react';
 import TextTruncate from 'react-text-truncate';
 import AuthorPoster from 'Author/AuthorPoster';
 import CheckInput from 'Components/Form/CheckInput';
-import SpinnerButton from 'Components/Link/SpinnerButton';
+import SpinnerErrorButton from 'Components/Link/SpinnerErrorButton';
 import ModalBody from 'Components/Modal/ModalBody';
 import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
@@ -47,6 +47,7 @@ class AddNewAuthorModalContent extends Component {
       overview,
       images,
       isAdding,
+      addError,
       isSmallScreen,
       onModalClose,
       ...otherProps
@@ -118,14 +119,15 @@ class AddNewAuthorModalContent extends Component {
             />
           </label>
 
-          <SpinnerButton
+          <SpinnerErrorButton
             className={styles.addButton}
             kind={kinds.SUCCESS}
             isSpinning={isAdding}
+            error={addError}
             onPress={this.onAddAuthorPress}
           >
             Add {authorName}
-          </SpinnerButton>
+          </SpinnerErrorButton>
         </ModalFooter>
       </ModalContent>
     );
