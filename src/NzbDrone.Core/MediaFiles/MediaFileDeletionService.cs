@@ -202,8 +202,7 @@ namespace NzbDrone.Core.MediaFiles
         {
             if (message.DeleteFiles)
             {
-                var files = _mediaFileService.GetFilesByBook(message.Book.Id);
-                foreach (var file in files)
+                foreach (var file in message.Book.BookFiles.Value)
                 {
                     DeleteFile(file);
                 }

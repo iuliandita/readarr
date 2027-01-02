@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -84,6 +85,21 @@ namespace NzbDrone.Core.Test.MusicTests
 
             Mocker.GetMock<IAuthorService>()
                 .Verify(v => v.UpdateAuthor(It.IsAny<Author>(), It.IsAny<bool>()), Times.Once());
+        }
+
+        [Test]
+        public void should_revert_author_path_when_access_is_denied()
+        {
+            Mocker.GetMock<IDiskTransferService>()
+                .Setup(s => s.TransferFolder(It.IsAny<string>(), It.IsAny<string>(), TransferMode.Move))
+                .Throws<UnauthorizedAccessException>();
+
+            Subject.Execute(_command);
+
+            ExceptionVerification.ExpectedErrors(1);
+
+            Mocker.GetMock<IAuthorService>()
+                .Verify(v => v.UpdateAuthor(It.Is<Author>(a => a.Path == _command.SourcePath), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]

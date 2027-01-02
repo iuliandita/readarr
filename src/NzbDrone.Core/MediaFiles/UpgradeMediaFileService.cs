@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
@@ -78,6 +79,12 @@ namespace NzbDrone.Core.MediaFiles
                 throw new RootFolderNotFoundException($"Root folder '{rootFolderPath}' was not found.");
             }
 
+            // Nothing is removed unless the new file can take its place, otherwise a failed import costs the user the old file.
+            if (existingFiles.Any() && !isCalibre)
+            {
+                _bookFileMover.EnsureCanTransfer(bookFile, localBook, existingFiles.Select(f => f.Path).ToList());
+            }
+
             foreach (var file in existingFiles)
             {
                 var bookFilePath = file.Path;
@@ -105,6 +112,10 @@ namespace NzbDrone.Core.MediaFiles
                 moveFileResult.OldFiles.Add(file);
                 _mediaFileService.Delete(file, DeleteMediaFileReason.Upgrade);
             }
+
+            // All parts of a multi-part import share this book. Forget the replaced files, or the next part
+            // would find this part at one of their paths and remove it.
+            localBook.Book.BookFiles = new List<BookFile>();
 
             if (!isCalibre)
             {

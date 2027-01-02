@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using NLog;
 using NzbDrone.Common.Disk;
@@ -72,7 +73,7 @@ namespace NzbDrone.Core.Books
 
                 _eventAggregator.PublishEvent(new AuthorMovedEvent(author, sourcePath, destinationPath));
             }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 _logger.Error(ex, "Unable to move author from '{0}' to '{1}'. Try moving files manually", sourcePath, destinationPath);
 

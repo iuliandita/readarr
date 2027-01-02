@@ -85,6 +85,9 @@ namespace NzbDrone.Core.Books
         {
             var book = _bookRepository.Get(bookId);
             book.Author.LazyLoad();
+
+            // The files are found through the book and its editions, so load them while those rows still exist
+            book.BookFiles.LazyLoad();
             _bookRepository.Delete(bookId);
             _eventAggregator.PublishEvent(new BookDeletedEvent(book, deleteFiles, addImportListExclusion));
         }
