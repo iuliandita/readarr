@@ -158,7 +158,7 @@ class HistoryRow extends Component {
                   key={name}
                   className={styles.downloadClient}
                 >
-                  {data.downloadClient}
+                  {data.downloadClientName ?? data.downloadClient}
                 </TableRowCell>
               );
             }
