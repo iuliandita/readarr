@@ -84,7 +84,7 @@
     "redux-thunk": "2.4.2",
     "reselect": "4.1.8",
     "stacktrace-js": "2.0.2",
-    "typescript": "5.1.6"
+    "typescript": "5.6.3"
   },
   "devDependencies": {
     "@babel/core": "7.29.6",
@@ -97,8 +97,8 @@
     "@types/lodash": "4.17.28",
     "@types/react-lazyload": "3.2.3",
     "@types/redux-actions": "2.6.5",
-    "@typescript-eslint/eslint-plugin": "6.21.0",
-    "@typescript-eslint/parser": "6.21.0",
+    "@typescript-eslint/eslint-plugin": "8.46.2",
+    "@typescript-eslint/parser": "8.46.2",
     "autoprefixer": "10.4.20",
     "babel-loader": "9.2.1",
     "babel-plugin-inline-classnames": "2.0.1",
