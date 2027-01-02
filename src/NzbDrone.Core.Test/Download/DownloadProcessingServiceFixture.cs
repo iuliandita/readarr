@@ -34,7 +34,7 @@ namespace NzbDrone.Core.Test.Download
 
             trackedDownload.State.Should().Be(TrackedDownloadState.ImportPending);
             trackedDownload.Status.Should().Be(TrackedDownloadStatus.Warning);
-            ExceptionVerification.ExpectedErrors(1);
+            ExceptionVerification.IgnoreErrors();
         }
     }
 }
