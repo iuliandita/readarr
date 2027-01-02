@@ -40,7 +40,7 @@ namespace NzbDrone.Core.Organizer
                 return false;
             }
 
-            return (FileNameBuilder.BookTitleRegex.IsMatch(value) && FileNameBuilder.PartRegex.IsMatch(value)) ||
+            return (FileNameBuilder.BookTitleRegex.IsMatch(value) && FileNameBuilder.PartRegex.Matches(value).Any(m => m.Value.ContainsIgnoreCase("PartNumber"))) ||
                    FileNameValidation.OriginalTokenRegex.IsMatch(value);
         }
     }

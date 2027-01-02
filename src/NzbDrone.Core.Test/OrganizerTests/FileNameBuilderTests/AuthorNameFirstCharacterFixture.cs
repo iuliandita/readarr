@@ -37,6 +37,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [TestCase("The Mist", "M", "The Mist")]
         [TestCase("A", "A", "A")]
         [TestCase("30 Rock", "3", "30 Rock")]
+        [TestCase("\U0001F389 Party", "\U0001F389", "\U0001F389 Party")]
         public void should_get_expected_folder_name_back(string title, string parent, string child)
         {
             _author.Name = title;
