@@ -20,6 +20,7 @@ namespace NzbDrone.Core.Blocklisting
         void Block(RemoteBook remoteEpisode, string message);
         void Delete(int id);
         void Delete(List<int> ids);
+        void MoveToAuthor(int sourceAuthorId, int targetAuthorId);
     }
 
     public class BlocklistService : IBlocklistService,
@@ -209,6 +210,13 @@ namespace NzbDrone.Core.Blocklisting
             }
 
             _blocklistRepository.Insert(blocklist);
+        }
+
+        public void MoveToAuthor(int sourceAuthorId, int targetAuthorId)
+        {
+            var items = _blocklistRepository.BlocklistedByAuthor(sourceAuthorId);
+            items.ForEach(i => i.AuthorId = targetAuthorId);
+            _blocklistRepository.UpdateMany(items);
         }
 
         public void HandleAsync(AuthorDeletedEvent message)
