@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -154,6 +155,74 @@ namespace NzbDrone.Core.Test.MediaFiles
             results.Single().Result.Should().Be(ImportResultType.Skipped);
             File.Exists(old).Should().BeTrue();
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(It.IsAny<BookFile>(), It.IsAny<DeleteMediaFileReason>()), Times.Never());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        [Test]
+        public void should_keep_the_old_files_when_a_later_part_is_gone()
+        {
+            var old = GivenLibraryFile("Book.mp3");
+            var decisions = new List<ImportDecision<LocalBook>> { GivenDownload("a.mp3", 1), GivenDownload("b.mp3", 2) };
+            File.Delete(decisions[1].Item.Path);
+
+            var results = Subject.Import(decisions, true);
+
+            results.Should().NotContain(r => r.Result == ImportResultType.Imported);
+            Directory.GetFiles(_bookFolder).Should().Equal(old);
+            File.Exists(decisions[0].Item.Path).Should().BeTrue();
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        [Test]
+        public void should_keep_the_old_file_when_the_new_parts_would_get_the_same_name()
+        {
+            var old = GivenLibraryFile("Old.mp3");
+            Mocker.GetMock<IBuildFileNames>()
+                .Setup(s => s.BuildBookFileName(It.IsAny<Author>(), It.IsAny<Edition>(), It.IsAny<BookFile>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                .Returns("Book");
+
+            var results = Subject.Import(new List<ImportDecision<LocalBook>> { GivenDownload("a.mp3", 1), GivenDownload("b.mp3", 2) }, true);
+
+            results.Should().NotContain(r => r.Result == ImportResultType.Imported);
+            Directory.GetFiles(_bookFolder).Should().Equal(old);
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        [Test]
+        public void should_keep_all_old_files_or_import_all_new_parts([Range(1, 40)] int seed)
+        {
+            var random = new Random(seed);
+            var oldCount = random.Next(1, 5);
+            var newCount = random.Next(1, 5);
+
+            var old = Enumerable.Range(1, oldCount).Select(i => GivenLibraryFile($"Book - {i}.mp3")).ToList();
+            var decisions = Enumerable.Range(1, newCount).Select(i => GivenDownload($"{i}.mp3", i)).ToList();
+
+            if (random.Next(3) == 0)
+            {
+                File.Delete(decisions[random.Next(newCount)].Item.Path);
+            }
+
+            if (random.Next(3) == 0)
+            {
+                GivenLibraryFile($"Book - {oldCount + 1}.mp3", false);
+            }
+
+            var results = Subject.Import(decisions.OrderBy(d => random.Next()).ToList(), true);
+            var imported = results.Count(r => r.Result == ImportResultType.Imported);
+
+            if (imported == 0)
+            {
+                old.Should().OnlyContain(f => File.ReadAllText(f).StartsWith("old"));
+            }
+            else
+            {
+                imported.Should().Be(newCount);
+                Enumerable.Range(1, newCount).Should().OnlyContain(i => File.ReadAllText(Path.Combine(_bookFolder, $"Book - {i}.mp3")) == $"new {i}.mp3");
+            }
 
             ExceptionVerification.IgnoreWarns();
         }

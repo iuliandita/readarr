@@ -14,6 +14,7 @@ namespace NzbDrone.Core.MediaFiles
 {
     public interface IUpgradeMediaFiles
     {
+        void EnsureCanUpgrade(List<(BookFile BookFile, LocalBook LocalBook)> parts);
         BookFileMoveResult UpgradeBookFile(BookFile bookFile, LocalBook localBook, bool copyOnly = false);
     }
 
@@ -47,6 +48,20 @@ namespace NzbDrone.Core.MediaFiles
             _logger = logger;
         }
 
+        // Takes all new files of one book, because the first one that is imported removes every old file.
+        public void EnsureCanUpgrade(List<(BookFile BookFile, LocalBook LocalBook)> parts)
+        {
+            var localBook = parts.First().LocalBook;
+            var rootFolder = _rootFolderService.GetBestRootFolder(_diskProvider.GetParentFolder(localBook.Author.Path));
+
+            if (rootFolder.IsCalibreLibrary && rootFolder.CalibreSettings != null)
+            {
+                return;
+            }
+
+            _bookFileMover.EnsureCanTransfer(parts, localBook.Book.BookFiles.Value.Select(f => f.Path).ToList());
+        }
+
         public BookFileMoveResult UpgradeBookFile(BookFile bookFile, LocalBook localBook, bool copyOnly = false)
         {
             var moveFileResult = new BookFileMoveResult();
@@ -77,12 +92,6 @@ namespace NzbDrone.Core.MediaFiles
             if (existingFiles.Any() && !_diskProvider.FolderExists(rootFolderPath))
             {
                 throw new RootFolderNotFoundException($"Root folder '{rootFolderPath}' was not found.");
-            }
-
-            // Nothing is removed unless the new file can take its place, otherwise a failed import costs the user the old file.
-            if (existingFiles.Any() && !isCalibre)
-            {
-                _bookFileMover.EnsureCanTransfer(bookFile, localBook, existingFiles.Select(f => f.Path).ToList());
             }
 
             foreach (var file in existingFiles)

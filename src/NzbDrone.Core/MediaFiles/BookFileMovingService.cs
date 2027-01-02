@@ -21,7 +21,7 @@ namespace NzbDrone.Core.MediaFiles
         BookFile MoveBookFile(BookFile bookFile, Author author);
         BookFile MoveBookFile(BookFile bookFile, LocalBook localBook);
         BookFile CopyBookFile(BookFile bookFile, LocalBook localBook);
-        void EnsureCanTransfer(BookFile bookFile, LocalBook localBook, List<string> replacedPaths);
+        void EnsureCanTransfer(List<(BookFile BookFile, LocalBook LocalBook)> parts, List<string> replacedPaths);
     }
 
     public class BookFileMovingService : IMoveBookFiles
@@ -102,19 +102,25 @@ namespace NzbDrone.Core.MediaFiles
             return TransferFile(bookFile, localBook.Author, localBook.Book, filePath, TransferMode.Copy);
         }
 
-        public void EnsureCanTransfer(BookFile bookFile, LocalBook localBook, List<string> replacedPaths)
+        public void EnsureCanTransfer(List<(BookFile BookFile, LocalBook LocalBook)> parts, List<string> replacedPaths)
         {
-            if (!_diskProvider.FileExists(bookFile.Path))
-            {
-                throw new FileNotFoundException("Book file path does not exist", bookFile.Path);
-            }
+            var destinations = new HashSet<string>(PathEqualityComparer.Instance);
 
-            var newFileName = _buildFileNames.BuildBookFileName(localBook.Author, localBook.Edition, bookFile);
-            var filePath = _buildFileNames.BuildBookFilePath(localBook.Author, localBook.Edition, newFileName, Path.GetExtension(localBook.Path));
-
-            if (_diskProvider.FileExists(filePath) && !replacedPaths.Contains(filePath, PathEqualityComparer.Instance))
+            foreach (var (bookFile, localBook) in parts)
             {
-                throw new DestinationAlreadyExistsException($"Destination {filePath} already exists.");
+                if (!_diskProvider.FileExists(bookFile.Path))
+                {
+                    throw new FileNotFoundException("Book file path does not exist", bookFile.Path);
+                }
+
+                var newFileName = _buildFileNames.BuildBookFileName(localBook.Author, localBook.Edition, bookFile);
+                var filePath = _buildFileNames.BuildBookFilePath(localBook.Author, localBook.Edition, newFileName, Path.GetExtension(localBook.Path));
+
+                if (!destinations.Add(filePath) ||
+                    (_diskProvider.FileExists(filePath) && !replacedPaths.Contains(filePath, PathEqualityComparer.Instance)))
+                {
+                    throw new DestinationAlreadyExistsException($"Destination {filePath} already exists.");
+                }
             }
         }
 

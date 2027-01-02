@@ -184,22 +184,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport
 
                     localTrack.Book.Author = localTrack.Author;
 
-                    var bookFile = new BookFile
-                    {
-                        Path = localTrack.Path.CleanFilePath(),
-                        CalibreId = localTrack.CalibreId,
-                        Part = localTrack.Part,
-                        PartCount = localTrack.PartCount,
-                        Size = localTrack.Size,
-                        Modified = localTrack.Modified,
-                        DateAdded = DateTime.UtcNow,
-                        ReleaseGroup = localTrack.ReleaseGroup,
-                        Quality = localTrack.Quality,
-                        MediaInfo = localTrack.FileTrackInfo.MediaInfo,
-                        EditionId = localTrack.Edition.Id,
-                        Author = localTrack.Author,
-                        Edition = localTrack.Edition
-                    };
+                    var bookFile = CreateBookFile(localTrack);
 
                     if (downloadClientItem?.DownloadId.IsNotNullOrWhiteSpace() == true)
                     {
@@ -235,6 +220,21 @@ namespace NzbDrone.Core.MediaFiles.BookImport
                     if (!localTrack.ExistingFile)
                     {
                         bookFile.SceneName = GetSceneReleaseName(downloadClientItem);
+
+                        // Nothing is removed unless every new file can take its place, otherwise a failed import costs the user the old files
+                        if (localTrack.Book.BookFiles?.Value?.Any() == true)
+                        {
+                            _bookFileUpgrader.EnsureCanUpgrade(qualifiedImports.Select(d => d.Item)
+                                .Where(i => i.Book.Id == localTrack.Book.Id && !i.ExistingFile)
+                                .DistinctBy(i => i.Part)
+                                .Select(i =>
+                                {
+                                    var part = CreateBookFile(i);
+                                    part.SceneName = bookFile.SceneName;
+                                    return (part, i);
+                                })
+                                .ToList());
+                        }
 
                         var moveResult = _bookFileUpgrader.UpgradeBookFile(bookFile, localTrack, copyOnly);
                         oldFiles = moveResult.OldFiles;
@@ -386,6 +386,26 @@ namespace NzbDrone.Core.MediaFiles.BookImport
             }
 
             return importResults;
+        }
+
+        private static BookFile CreateBookFile(LocalBook localBook)
+        {
+            return new BookFile
+            {
+                Path = localBook.Path.CleanFilePath(),
+                CalibreId = localBook.CalibreId,
+                Part = localBook.Part,
+                PartCount = localBook.PartCount,
+                Size = localBook.Size,
+                Modified = localBook.Modified,
+                DateAdded = DateTime.UtcNow,
+                ReleaseGroup = localBook.ReleaseGroup,
+                Quality = localBook.Quality,
+                MediaInfo = localBook.FileTrackInfo.MediaInfo,
+                EditionId = localBook.Edition.Id,
+                Author = localBook.Author,
+                Edition = localBook.Edition
+            };
         }
 
         private static bool PartsRepeatOnEveryDisc(List<ImportDecision<LocalBook>> decisions)
