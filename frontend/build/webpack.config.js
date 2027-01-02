@@ -209,7 +209,9 @@ module.exports = (env) => {
               options: {
                 importLoaders: 1,
                 modules: {
-                  localIdentName: isProduction ? '[name]/[local]/[hash:base64:5]' : '[name]/[local]'
+                  localIdentName: isProduction ? '[name]/[local]/[hash:base64:5]' : '[name]/[local]',
+                  namedExport: false,
+                  exportLocalsConvention: 'as-is'
                 }
               }
             },
