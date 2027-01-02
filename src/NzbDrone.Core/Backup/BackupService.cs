@@ -82,11 +82,6 @@ namespace NzbDrone.Core.Backup
 
             Cleanup();
 
-            if (backupType != BackupType.Manual)
-            {
-                CleanupOldBackups(backupType);
-            }
-
             BackupConfigFile();
             BackupDatabase();
             CreateVersionInfo(dateNow);
@@ -99,6 +94,12 @@ namespace NzbDrone.Core.Backup
             _archiveService.CreateZip(backupPath, _diskProvider.GetFiles(_backupTempFolder, false));
 
             Cleanup();
+
+            // only now, so a failing backup never removes the last good one
+            if (backupType != BackupType.Manual)
+            {
+                CleanupOldBackups(backupType);
+            }
 
             _logger.ProgressDebug("Backup zip created");
         }
@@ -158,6 +159,13 @@ namespace NzbDrone.Core.Backup
                 }
 
                 _diskProvider.DeleteFolder(temporaryPath, true);
+
+                return;
+            }
+
+            if (backupFileName.EndsWith(".xml"))
+            {
+                _diskProvider.MoveFile(backupFileName, _appFolderInfo.GetConfigPath(), true);
 
                 return;
             }

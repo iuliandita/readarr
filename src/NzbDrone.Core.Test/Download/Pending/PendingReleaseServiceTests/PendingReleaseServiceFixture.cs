@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Download.Pending;
 using NzbDrone.Core.Indexers;
@@ -52,6 +53,25 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
             var results = Subject.GetPending();
 
             results.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_skip_a_pending_release_of_a_removed_author()
+        {
+            var author = new Author { Id = 1 };
+
+            Mocker.GetMock<IPendingReleaseRepository>()
+                .Setup(v => v.AllByAuthorId(1))
+                .Returns(new List<PendingRelease>
+                {
+                    new PendingRelease { AuthorId = 2, Release = new ReleaseInfo() },
+                    new PendingRelease { AuthorId = 1, Release = new ReleaseInfo() }
+                });
+            Mocker.GetMock<IAuthorService>()
+                .Setup(v => v.GetAuthors(It.IsAny<IEnumerable<int>>()))
+                .Returns(new List<Author> { author });
+
+            Subject.GetPendingRemoteBooks(1).Should().ContainSingle().Which.Author.Should().Be(author);
         }
     }
 }

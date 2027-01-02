@@ -5,6 +5,7 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Blocklisting;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
@@ -116,6 +117,27 @@ namespace NzbDrone.Core.Test.Blocklisting
                 });
 
             Subject.Blocklisted(12345, release).Should().BeFalse();
+        }
+
+        [TestCase("REALHASH", "REALHASH")]
+        [TestCase(null, "SERIAL:1")]
+        public void should_store_the_info_hash_of_the_release(string hash, string expected)
+        {
+            if (hash != null)
+            {
+                _event.Data.Add("torrentInfoHash", hash);
+            }
+
+            _event.TrackedDownload = new TrackedDownload
+            {
+                Protocol = DownloadProtocol.Torrent,
+                DownloadItem = new DownloadClientItem { DownloadId = "SERIAL:1" }
+            };
+
+            Subject.Handle(_event);
+
+            Mocker.GetMock<IBlocklistRepository>()
+                .Verify(v => v.Insert(It.Is<Blocklist>(b => b.TorrentInfoHash == expected)), Times.Once());
         }
     }
 }

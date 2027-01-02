@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
@@ -13,6 +14,7 @@ namespace NzbDrone.Core.MediaFiles
 {
     public interface IUpgradeMediaFiles
     {
+        void EnsureCanUpgrade(List<(BookFile BookFile, LocalBook LocalBook)> parts);
         BookFileMoveResult UpgradeBookFile(BookFile bookFile, LocalBook localBook, bool copyOnly = false);
     }
 
@@ -44,6 +46,20 @@ namespace NzbDrone.Core.MediaFiles
             _rootFolderService = rootFolderService;
             _calibre = calibre;
             _logger = logger;
+        }
+
+        // Takes all new files of one book, because the first one that is imported removes every old file.
+        public void EnsureCanUpgrade(List<(BookFile BookFile, LocalBook LocalBook)> parts)
+        {
+            var localBook = parts.First().LocalBook;
+            var rootFolder = _rootFolderService.GetBestRootFolder(_diskProvider.GetParentFolder(localBook.Author.Path));
+
+            if (rootFolder.IsCalibreLibrary && rootFolder.CalibreSettings != null)
+            {
+                return;
+            }
+
+            _bookFileMover.EnsureCanTransfer(parts, localBook.Book.BookFiles.Value.Select(f => f.Path).ToList());
         }
 
         public BookFileMoveResult UpgradeBookFile(BookFile bookFile, LocalBook localBook, bool copyOnly = false)
@@ -105,6 +121,10 @@ namespace NzbDrone.Core.MediaFiles
                 moveFileResult.OldFiles.Add(file);
                 _mediaFileService.Delete(file, DeleteMediaFileReason.Upgrade);
             }
+
+            // All parts of a multi-part import share this book. Forget the replaced files, or the next part
+            // would find this part at one of their paths and remove it.
+            localBook.Book.BookFiles = new List<BookFile>();
 
             if (!isCalibre)
             {

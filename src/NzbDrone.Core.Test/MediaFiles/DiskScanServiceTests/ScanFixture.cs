@@ -14,6 +14,8 @@ using NzbDrone.Core.Books;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.BookImport;
+using NzbDrone.Core.MediaFiles.Events;
+using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.RootFolders;
@@ -165,6 +167,62 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
             Mocker.GetMock<IMakeImportDecision>()
                 .Verify(v => v.GetImportDecisions(It.IsAny<List<IFileInfo>>(), It.IsAny<IdentificationOverrides>(), It.IsAny<ImportDecisionMakerInfo>(), It.IsAny<ImportDecisionMakerConfig>()), Times.Never());
+        }
+
+        [Test]
+        public void should_scan_the_other_root_folders_if_one_is_missing()
+        {
+            var missingRoot = @"C:\Missing".AsOsAgnostic();
+
+            GivenAuthorFolder();
+            GivenFiles(new List<string> { Path.Combine(_author.Path, "file1.mobi") });
+
+            Mocker.GetMock<IRootFolderService>()
+                .Setup(s => s.GetBestRootFolder(missingRoot))
+                .Returns(new RootFolder { Path = missingRoot });
+
+            Subject.Scan(new List<string> { missingRoot, _rootFolder });
+
+            Mocker.GetMock<IMediaFileTableCleanupService>()
+                .Verify(v => v.Clean(missingRoot, It.IsAny<List<string>>()), Times.Never());
+
+            Mocker.GetMock<IMakeImportDecision>()
+                .Verify(v => v.GetImportDecisions(It.Is<List<IFileInfo>>(l => l.Count == 1), It.IsAny<IdentificationOverrides>(), It.IsAny<ImportDecisionMakerInfo>(), It.IsAny<ImportDecisionMakerConfig>()), Times.Once());
+
+            ExceptionVerification.ExpectedWarns(1);
+        }
+
+        [Test]
+        public void should_only_report_authors_in_available_root_folders_as_scanned()
+        {
+            var missingRoot = @"C:\Missing".AsOsAgnostic();
+            var missingAuthor = Builder<Author>.CreateNew()
+                .With(a => a.Id = 2)
+                .With(a => a.Path = Path.Combine(missingRoot, "Author"))
+                .Build();
+
+            GivenAuthorFolder();
+            GivenFiles(new List<string> { Path.Combine(_author.Path, "file1.mobi") });
+
+            Mocker.GetMock<IRootFolderService>()
+                .Setup(s => s.GetBestRootFolder(missingAuthor.Path))
+                .Returns(new RootFolder { Path = missingRoot });
+            Mocker.GetMock<IAuthorService>().Setup(s => s.GetAuthor(1)).Returns(_author);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.GetAuthor(2)).Returns(missingAuthor);
+            Mocker.GetMock<IAuthorService>()
+                .Setup(s => s.GetAuthors(It.IsAny<List<int>>()))
+                .Returns(new List<Author> { _author, missingAuthor });
+
+            Subject.Scan(new List<string>(), authorIds: new List<int> { 2, 1 });
+
+            Mocker.GetMock<IEventAggregator>()
+                .Verify(v => v.PublishEvent(It.Is<AuthorScannedEvent>(e => e.Author == _author)), Times.Once());
+            Mocker.GetMock<IEventAggregator>()
+                .Verify(v => v.PublishEvent(It.Is<AuthorScannedEvent>(e => e.Author == missingAuthor)), Times.Never());
+            Mocker.GetMock<IEventAggregator>()
+                .Verify(v => v.PublishEvent(It.IsAny<AuthorScanSkippedEvent>()), Times.Once());
+
+            ExceptionVerification.ExpectedWarns(1);
         }
 
         [Test]

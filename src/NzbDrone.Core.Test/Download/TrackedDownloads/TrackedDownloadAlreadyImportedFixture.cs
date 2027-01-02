@@ -127,5 +127,16 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                    .Should()
                    .BeTrue();
         }
+
+        [Test]
+        public void should_return_false_if_the_books_of_the_download_are_unknown()
+        {
+            _historyItems.Add(new EntityHistory { EventType = EntityHistoryEventType.Grabbed });
+
+            Subject.IsImported(_trackedDownload, _historyItems).Should().BeFalse();
+
+            _trackedDownload.RemoteBook = null;
+            Subject.IsImported(_trackedDownload, _historyItems).Should().BeFalse();
+        }
     }
 }

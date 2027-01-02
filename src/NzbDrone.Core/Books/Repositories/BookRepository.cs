@@ -46,13 +46,13 @@ namespace NzbDrone.Core.Books
             var now = DateTime.UtcNow;
 
             var inner = Builder()
-                .Select("MIN(\"Books\".\"Id\") as id, MAX(\"Books\".\"ReleaseDate\") as date")
+                .Select("\"Books\".\"AuthorMetadataId\" as author, MAX(\"Books\".\"ReleaseDate\") as date")
                 .Where<Book>(x => authorMetadataIds.Contains(x.AuthorMetadataId) && x.ReleaseDate < now)
                 .GroupBy<Book>(x => x.AuthorMetadataId)
                 .AddSelectTemplate(typeof(Book));
 
             var outer = Builder()
-                .Join($"({inner.RawSql}) ids on ids.id = \"Books\".\"Id\" and ids.date = \"Books\".\"ReleaseDate\"")
+                .Join($"({inner.RawSql}) dates on dates.author = \"Books\".\"AuthorMetadataId\" and dates.date = \"Books\".\"ReleaseDate\"")
                 .AddParameters(inner.Parameters);
 
             return Query(outer);
@@ -63,13 +63,13 @@ namespace NzbDrone.Core.Books
             var now = DateTime.UtcNow;
 
             var inner = Builder()
-                .Select("MIN(\"Books\".\"Id\") as id, MIN(\"Books\".\"ReleaseDate\") as date")
+                .Select("\"Books\".\"AuthorMetadataId\" as author, MIN(\"Books\".\"ReleaseDate\") as date")
                 .Where<Book>(x => authorMetadataIds.Contains(x.AuthorMetadataId) && x.ReleaseDate > now)
                 .GroupBy<Book>(x => x.AuthorMetadataId)
                 .AddSelectTemplate(typeof(Book));
 
             var outer = Builder()
-                .Join($"({inner.RawSql}) ids on ids.id = \"Books\".\"Id\" and ids.date = \"Books\".\"ReleaseDate\"")
+                .Join($"({inner.RawSql}) dates on dates.author = \"Books\".\"AuthorMetadataId\" and dates.date = \"Books\".\"ReleaseDate\"")
                 .AddParameters(inner.Parameters);
 
             return Query(outer);

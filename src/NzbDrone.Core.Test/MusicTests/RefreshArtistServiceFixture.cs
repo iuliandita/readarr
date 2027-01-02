@@ -1,11 +1,14 @@
 using System.Collections.Generic;
 using FizzWare.NBuilder;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Blocklisting;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.Books.Commands;
 using NzbDrone.Core.Books.Events;
+using NzbDrone.Core.Download.History;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.History;
 using NzbDrone.Core.ImportLists.Exclusions;
@@ -275,6 +278,21 @@ namespace NzbDrone.Core.Test.MusicTests
 
             GivenNewAuthorInfo(newAuthorInfo);
 
+            // deleting an author removes its history
+            var history = new List<EntityHistory> { new EntityHistory { Id = 1, AuthorId = existing.Id } };
+            Mocker.GetMock<IHistoryService>()
+                .Setup(x => x.GetByAuthor(existing.Id, null))
+                .Returns(() => new List<EntityHistory>(history));
+
+            var moved = new List<string>();
+            var movedBeforeDelete = new List<string>();
+            Mocker.GetMock<IDownloadHistoryService>()
+                .Setup(x => x.MoveToAuthor(existing.Id, clash.Id))
+                .Callback(() => moved.Add("download history"));
+            Mocker.GetMock<IBlocklistService>()
+                .Setup(x => x.MoveToAuthor(existing.Id, clash.Id))
+                .Callback(() => moved.Add("blocklist"));
+
             var seq = new MockSequence();
 
             // Make sure that the author is updated before we refresh the books
@@ -289,7 +307,12 @@ namespace NzbDrone.Core.Test.MusicTests
 
             Mocker.GetMock<IAuthorService>(MockBehavior.Strict)
                 .InSequence(seq)
-                .Setup(x => x.DeleteAuthor(existing.Id, It.IsAny<bool>(), false));
+                .Setup(x => x.DeleteAuthor(existing.Id, It.IsAny<bool>(), false))
+                .Callback(() =>
+                {
+                    history.Clear();
+                    movedBeforeDelete.AddRange(moved);
+                });
 
             Mocker.GetMock<IAuthorService>(MockBehavior.Strict)
                 .InSequence(seq)
@@ -319,6 +342,11 @@ namespace NzbDrone.Core.Test.MusicTests
 
             Mocker.GetMock<IBookService>()
                 .Verify(v => v.UpdateMany(It.Is<List<Book>>(x => x.Count == _books.Count)));
+
+            // the history moves to the retained author
+            Mocker.GetMock<IHistoryService>()
+                .Verify(v => v.UpdateMany(It.Is<List<EntityHistory>>(x => x.Count == 1 && x[0].AuthorId == clash.Id)));
+            movedBeforeDelete.Should().BeEquivalentTo("download history", "blocklist");
 
             ExceptionVerification.ExpectedWarns(1);
         }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
@@ -66,9 +67,15 @@ namespace NzbDrone.Core.Extras.Others
 
         public override ExtraFile Import(Author author, BookFile bookFile, string path, string extension, bool readOnly)
         {
+            // the extra file takes the name of the book file, so the same extension would overwrite the book
+            if (Path.ChangeExtension(bookFile.Path, extension).PathEquals(bookFile.Path))
+            {
+                return null;
+            }
+
             var extraFile = ImportFile(author, bookFile, path, readOnly, extension, null);
 
-            _mediaFileAttributeService.SetFilePermissions(path);
+            _mediaFileAttributeService.SetFilePermissions(Path.Combine(author.Path, extraFile.RelativePath));
             _otherExtraFileService.Upsert(extraFile);
 
             return extraFile;
