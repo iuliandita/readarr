@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
@@ -402,6 +403,37 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Verify(v => v.PublishEvent(It.IsAny<DownloadCompletedEvent>()), Times.Once());
 
             _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [TestCase("Part2.mp3", false)]
+        [TestCase("Book.m4b", true)]
+        public void should_only_mark_as_imported_if_every_part_of_an_audiobook_was_imported(string failedFile, bool imported)
+        {
+            var book = _trackedDownload.RemoteBook.Books.Single();
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>()))
+                .Returns(new List<ImportResult>
+                {
+                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = "/drop/Part1.mp3".AsOsAgnostic(), Book = book, Author = _author })),
+                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = ("/drop/" + failedFile).AsOsAgnostic(), Book = book, Author = _author }), "Test Failure")
+                });
+
+            // the part that was imported is already in the history
+            Mocker.GetMock<ITrackedDownloadAlreadyImported>()
+                .Setup(s => s.IsImported(It.IsAny<TrackedDownload>(), It.IsAny<List<EntityHistory>>()))
+                .Returns(true);
+
+            Subject.Import(_trackedDownload);
+
+            if (imported)
+            {
+                AssertImported();
+            }
+            else
+            {
+                AssertNotImported();
+            }
         }
     }
 }

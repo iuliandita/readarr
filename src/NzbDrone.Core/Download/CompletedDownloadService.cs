@@ -128,6 +128,12 @@ namespace NzbDrone.Core.Download
 
         public bool VerifyImport(TrackedDownload trackedDownload, List<ImportResult> importResults)
         {
+            if (HasMissingParts(importResults))
+            {
+                _logger.Debug("Not all parts of an audiobook have been imported for {0}", trackedDownload.DownloadItem.Title);
+                return false;
+            }
+
             var allItemsImported = importResults.Where(c => c.Result == ImportResultType.Imported)
                                                    .Select(c => c.ImportDecision.Item.Book?.Id)
                                                    .Distinct()
@@ -202,6 +208,15 @@ namespace NzbDrone.Core.Download
 
             _logger.Debug("Not all books have been imported for {0}", trackedDownload.DownloadItem.Title);
             return false;
+        }
+
+        // An audiobook is only complete with all its files. Another format of the same book may stay behind.
+        public static bool HasMissingParts(IEnumerable<ImportResult> importResults)
+        {
+            return importResults.Where(r => r.ImportDecision.Item?.Book != null &&
+                                            MediaFileExtensions.AudioExtensions.Contains(Path.GetExtension(r.ImportDecision.Item.Path)))
+                                .GroupBy(r => (r.ImportDecision.Item.Book.Id, Path.GetExtension(r.ImportDecision.Item.Path).ToLowerInvariant()))
+                                .Any(g => g.Any(r => r.Result == ImportResultType.Imported) && g.Any(r => r.Result != ImportResultType.Imported));
         }
 
         private void SetImportItem(TrackedDownload trackedDownload)
