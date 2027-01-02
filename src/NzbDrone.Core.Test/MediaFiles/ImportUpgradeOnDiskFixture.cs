@@ -6,7 +6,11 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Core.Books;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFormats;
+using NzbDrone.Core.Extras;
+using NzbDrone.Core.Extras.Files;
+using NzbDrone.Core.Extras.Others;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.BookImport;
 using NzbDrone.Core.Organizer;
@@ -150,6 +154,57 @@ namespace NzbDrone.Core.Test.MediaFiles
             results.Single().Result.Should().Be(ImportResultType.Skipped);
             File.Exists(old).Should().BeTrue();
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(It.IsAny<BookFile>(), It.IsAny<DeleteMediaFileReason>()), Times.Never());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        private List<OtherExtraFile> GivenExtraFilesAreImported(string extensions)
+        {
+            var saved = new List<OtherExtraFile>();
+
+            Mocker.GetMock<IConfigService>().SetupGet(s => s.ImportExtraFiles).Returns(true);
+            Mocker.GetMock<IConfigService>().SetupGet(s => s.ExtraFileExtensions).Returns(extensions);
+            Mocker.GetMock<IOtherExtraFileService>()
+                .Setup(s => s.Upsert(It.IsAny<OtherExtraFile>()))
+                .Callback<OtherExtraFile>(saved.Add);
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(s => s.AddMany(It.IsAny<List<BookFile>>()))
+                .Callback<List<BookFile>>(files => files.ForEach(f => f.Id = 42));
+
+            Mocker.SetConstant<IEnumerable<IManageExtraFiles>>(new IManageExtraFiles[] { Mocker.Resolve<OtherExtraService>() });
+            Mocker.SetConstant<IExtraService>(Mocker.Resolve<ExtraService>());
+
+            return saved;
+        }
+
+        [Test]
+        public void should_link_an_extra_file_to_the_saved_book_file()
+        {
+            var saved = GivenExtraFilesAreImported("nfo");
+            var decision = GivenDownload("a.mp3");
+            File.WriteAllText(Path.Combine(_downloadFolder, "a.nfo"), "extra");
+
+            Subject.Import(new List<ImportDecision<LocalBook>> { decision }, true);
+
+            var target = Path.Combine(_bookFolder, "Book - 1.nfo");
+            File.ReadAllText(target).Should().Be("extra");
+            saved.Should().ContainSingle().Which.BookFileId.Should().Be(42);
+            Mocker.GetMock<IMediaFileAttributeService>().Verify(v => v.SetFilePermissions(target), Times.Once());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        [Test]
+        public void should_not_replace_the_imported_book_with_an_extra_file()
+        {
+            var saved = GivenExtraFilesAreImported("mp3");
+            var decision = GivenDownload("a.mp3");
+            File.WriteAllText(Path.Combine(_downloadFolder, "a sample.mp3"), "extra");
+
+            Subject.Import(new List<ImportDecision<LocalBook>> { decision }, true);
+
+            File.ReadAllText(Path.Combine(_bookFolder, "Book - 1.mp3")).Should().Be("new a.mp3");
+            saved.Should().BeEmpty();
 
             ExceptionVerification.IgnoreWarns();
         }

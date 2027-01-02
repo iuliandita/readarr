@@ -163,6 +163,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport
 
             var filesToAdd = new List<BookFile>(qualifiedImports.Count);
             var trackImportedEvents = new List<TrackImportedEvent>(qualifiedImports.Count);
+            var extraImports = new List<(LocalBook LocalBook, BookFile BookFile, bool CopyOnly)>(qualifiedImports.Count);
 
             foreach (var importDecision in qualifiedImports)
             {
@@ -258,7 +259,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport
 
                     if (!localTrack.ExistingFile)
                     {
-                        _extraService.ImportTrack(localTrack, bookFile, copyOnly);
+                        extraImports.Add((localTrack, bookFile, copyOnly));
                     }
 
                     allImportedTrackFiles.Add(bookFile);
@@ -311,6 +312,19 @@ namespace NzbDrone.Core.MediaFiles.BookImport
             watch.Start();
             _mediaFileService.AddMany(filesToAdd);
             _logger.Debug("Inserted new trackfiles in {0}ms", watch.ElapsedMilliseconds);
+
+            // extra files are linked to their book file by id, so they have to wait for the insert too
+            foreach (var extraImport in extraImports)
+            {
+                try
+                {
+                    _extraService.ImportTrack(extraImport.LocalBook, extraImport.BookFile, extraImport.CopyOnly);
+                }
+                catch (Exception e)
+                {
+                    _logger.Warn(e, "Couldn't import extra files for " + extraImport.LocalBook);
+                }
+            }
 
             // now that trackfiles have been inserted and ids generated, publish the import events
             foreach (var trackImportedEvent in trackImportedEvents)

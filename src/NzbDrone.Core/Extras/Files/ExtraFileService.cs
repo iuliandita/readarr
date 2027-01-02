@@ -109,6 +109,10 @@ namespace NzbDrone.Core.Extras.Files
             {
                 _logger.Debug("Removing track file from DB as part of cleanup routine, not deleting extra files from disk.");
             }
+            else if (message.Reason == DeleteMediaFileReason.ManualOverride)
+            {
+                _logger.Debug("Book file stays on disk as part of manual override, not deleting extra files from disk.");
+            }
             else
             {
                 var author = bookFile.Author.Value;
