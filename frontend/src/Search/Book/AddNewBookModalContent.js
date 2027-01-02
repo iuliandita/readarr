@@ -3,7 +3,7 @@ import React, { Component } from 'react';
 import TextTruncate from 'react-text-truncate';
 import BookCover from 'Book/BookCover';
 import CheckInput from 'Components/Form/CheckInput';
-import SpinnerButton from 'Components/Link/SpinnerButton';
+import SpinnerErrorButton from 'Components/Link/SpinnerErrorButton';
 import ModalBody from 'Components/Modal/ModalBody';
 import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
@@ -50,6 +50,7 @@ class AddNewBookModalContent extends Component {
       overview,
       images,
       isAdding,
+      addError,
       isExistingAuthor,
       isSmallScreen,
       onModalClose,
@@ -137,14 +138,15 @@ class AddNewBookModalContent extends Component {
             />
           </label>
 
-          <SpinnerButton
+          <SpinnerErrorButton
             className={styles.addButton}
             kind={kinds.SUCCESS}
             isSpinning={isAdding}
+            error={addError}
             onPress={this.onAddBookPress}
           >
             Add {bookTitle}
-          </SpinnerButton>
+          </SpinnerErrorButton>
         </ModalFooter>
       </ModalContent>
     );
