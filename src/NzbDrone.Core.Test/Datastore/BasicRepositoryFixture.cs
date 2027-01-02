@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
@@ -323,6 +324,16 @@ namespace NzbDrone.Core.Test.Datastore
             data.PageSize.Should().Be(2);
             data.TotalRecords.Should().Be(_basicList.Count);
             data.Records.Should().BeEquivalentTo(_basicList.OrderByDescending(x => x.Id).Skip((page - 1) * 2).Take(2));
+        }
+
+        [Test]
+        public void should_throw_when_an_update_fails()
+        {
+            Subject.InsertMany(_basicList);
+            _basicList[1].TypeName = _basicList[0].TypeName;
+
+            Assert.Catch<DbException>(() => Subject.Update(_basicList[1]));
+            Assert.Catch<DbException>(() => Subject.UpdateMany(_basicList));
         }
     }
 }

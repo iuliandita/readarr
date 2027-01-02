@@ -194,10 +194,14 @@ namespace NzbDrone.Core.Blocklisting
                 Indexer = message.Data.GetValueOrDefault("indexer"),
                 Protocol = (DownloadProtocol)Convert.ToInt32(message.Data.GetValueOrDefault("protocol")),
                 Message = message.Message,
-                TorrentInfoHash = message.TrackedDownload?.Protocol == DownloadProtocol.Torrent
-                    ? message.TrackedDownload.DownloadItem.DownloadId
-                    : message.Data.GetValueOrDefault("torrentInfoHash", null)
+                TorrentInfoHash = message.Data.GetValueOrDefault("torrentInfoHash", null)
             };
+
+            // not every client uses the info hash as its download id
+            if (blocklist.TorrentInfoHash.IsNullOrWhiteSpace() && message.TrackedDownload?.Protocol == DownloadProtocol.Torrent)
+            {
+                blocklist.TorrentInfoHash = message.TrackedDownload.DownloadItem.DownloadId;
+            }
 
             if (Enum.TryParse(message.Data.GetValueOrDefault("indexerFlags"), true, out IndexerFlags flags))
             {

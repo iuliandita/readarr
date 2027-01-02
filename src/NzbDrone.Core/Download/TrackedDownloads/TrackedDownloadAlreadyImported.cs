@@ -30,9 +30,10 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                 return false;
             }
 
-            if (trackedDownload.RemoteBook == null || trackedDownload.RemoteBook.Books == null)
+            if (trackedDownload.RemoteBook?.Books == null || trackedDownload.RemoteBook.Books.Empty())
             {
-                return true;
+                _logger.Trace("No known books for {0}", trackedDownload.DownloadItem.Title);
+                return false;
             }
 
             var allBooksImportedInHistory = trackedDownload.RemoteBook.Books.All(book =>

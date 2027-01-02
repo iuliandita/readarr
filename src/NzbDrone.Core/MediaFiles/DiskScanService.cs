@@ -104,6 +104,7 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             var mediaFileList = new List<IFileInfo>();
+            var skippedFolders = new List<string>();
 
             var musicFilesStopwatch = Stopwatch.StartNew();
 
@@ -116,7 +117,8 @@ namespace NzbDrone.Core.MediaFiles
                 if (rootFolder == null)
                 {
                     _logger.Error("Not scanning {0}, it's not a subdirectory of a defined root folder", folder);
-                    return;
+                    skippedFolders.Add(folder);
+                    continue;
                 }
 
                 var folderExists = _diskProvider.FolderExists(folder);
@@ -126,17 +128,17 @@ namespace NzbDrone.Core.MediaFiles
                     if (!_diskProvider.FolderExists(rootFolder.Path))
                     {
                         _logger.Warn("Authors' root folder ({0}) doesn't exist.", rootFolder.Path);
-                        var skippedAuthors = _authorService.GetAuthors(authorIds);
-                        skippedAuthors.ForEach(x => _eventAggregator.PublishEvent(new AuthorScanSkippedEvent(x, AuthorScanSkippedReason.RootFolderDoesNotExist)));
-                        return;
+                        skippedFolders.Add(folder);
+                        SkippedScanning(folder, authorIds, AuthorScanSkippedReason.RootFolderDoesNotExist);
+                        continue;
                     }
 
                     if (_diskProvider.FolderEmpty(rootFolder.Path))
                     {
                         _logger.Warn("Authors' root folder ({0}) is empty.", rootFolder.Path);
-                        var skippedAuthors = _authorService.GetAuthors(authorIds);
-                        skippedAuthors.ForEach(x => _eventAggregator.PublishEvent(new AuthorScanSkippedEvent(x, AuthorScanSkippedReason.RootFolderIsEmpty)));
-                        return;
+                        skippedFolders.Add(folder);
+                        SkippedScanning(folder, authorIds, AuthorScanSkippedReason.RootFolderIsEmpty);
+                        continue;
                     }
                 }
 
@@ -179,6 +181,11 @@ namespace NzbDrone.Core.MediaFiles
 
                 CleanMediaFiles(folder, files.Select(x => x.FullName).ToList());
                 mediaFileList.AddRange(files);
+            }
+
+            if (folders.Any() && skippedFolders.Count == folders.Count)
+            {
+                return;
             }
 
             musicFilesStopwatch.Stop();
@@ -254,7 +261,7 @@ namespace NzbDrone.Core.MediaFiles
 
             _logger.Debug($"Updated info for {updatedFiles.Count} known files");
 
-            var authors = _authorService.GetAuthors(authorIds);
+            var authors = _authorService.GetAuthors(authorIds).Where(x => !skippedFolders.Contains(x.Path));
             foreach (var author in authors)
             {
                 CompletedScanning(author);
@@ -268,6 +275,14 @@ namespace NzbDrone.Core.MediaFiles
         {
             _logger.Debug($"Cleaning up media files in DB [{folder}]");
             _mediaFileTableCleanupService.Clean(folder, mediaFileList);
+        }
+
+        private void SkippedScanning(string folder, List<int> authorIds, AuthorScanSkippedReason reason)
+        {
+            foreach (var author in _authorService.GetAuthors(authorIds).Where(x => x.Path == folder))
+            {
+                _eventAggregator.PublishEvent(new AuthorScanSkippedEvent(author, reason));
+            }
         }
 
         private void CompletedScanning(Author author)
