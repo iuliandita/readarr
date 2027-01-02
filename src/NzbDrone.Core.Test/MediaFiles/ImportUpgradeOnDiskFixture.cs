@@ -77,6 +77,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 .Setup(s => s.SetMonitored(It.IsAny<Edition>()))
                 .Returns(new List<Edition> { _edition });
 
+            Mocker.SetConstant<IMetadataTagService>(Mocker.Resolve<MetadataTagService>());
             Mocker.SetConstant<IUpgradeMediaFiles>(Mocker.Resolve<UpgradeMediaFileService>());
         }
 
@@ -165,8 +166,6 @@ namespace NzbDrone.Core.Test.MediaFiles
             Mocker.GetMock<IAudioTagService>()
                 .Setup(s => s.WriteTags(It.IsAny<BookFile>(), It.IsAny<bool>(), It.IsAny<bool>()))
                 .Throws(new InvalidOperationException());
-            Mocker.SetConstant<IMetadataTagService>(Mocker.Resolve<MetadataTagService>());
-            Mocker.SetConstant<IUpgradeMediaFiles>(Mocker.Resolve<UpgradeMediaFileService>());
 
             var results = Subject.Import(new List<ImportDecision<LocalBook>> { GivenDownload("a.mp3") }, true);
 
