@@ -89,10 +89,6 @@ class AuthorHistoryRow extends Component {
       isMarkAsFailedModalOpen
     } = this.state;
 
-    if (!book) {
-      return null;
-    }
-
     return (
       <TableRow>
         <HistoryEventTypeCell
@@ -101,7 +97,7 @@ class AuthorHistoryRow extends Component {
         />
 
         <TableRowCell key={name}>
-          {book.title}
+          {book?.title}
         </TableRowCell>
 
         <TableRowCell className={styles.sourceTitle}>
