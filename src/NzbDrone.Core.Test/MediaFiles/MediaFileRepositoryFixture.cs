@@ -110,6 +110,26 @@ namespace NzbDrone.Core.Test.MediaFiles
             firstReleaseFiles.Should().HaveCount(2);
         }
 
+        [TestCase("/library/Author_A", "/library/Author_A/a.mp3", "/library/Author A/a.mp3")]
+        [TestCase("/library/100%", "/library/100%/a.mp3", "/library/100 Authors/a.mp3")]
+        [TestCase("/library/author", "/library/author/a.mp3", "/library/Author/a.mp3")]
+        public void get_files_by_base_path_should_not_get_files_of_similar_folders(string folder, string expected, string other)
+        {
+            PosixOnly();
+
+            Db.InsertMany(Builder<BookFile>.CreateListOfSize(2)
+                .All()
+                .With(c => c.Id = 0)
+                .With(c => c.Quality = new QualityModel(Quality.MP3))
+                .TheFirst(1)
+                .With(c => c.Path = expected)
+                .TheNext(1)
+                .With(c => c.Path = other)
+                .BuildListOfNew());
+
+            Subject.GetFilesWithBasePath(folder).Should().ContainSingle().Which.Path.Should().Be(expected);
+        }
+
         [Test]
         public void get_file_by_path()
         {
