@@ -326,7 +326,7 @@ namespace NzbDrone.Core.Download.Pending
                 // Just in case the author was removed, but wasn't cleaned up yet (housekeeper will clean it up)
                 if (author == null)
                 {
-                    return null;
+                    continue;
                 }
 
                 List<Book> books;
