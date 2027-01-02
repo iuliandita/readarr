@@ -33,6 +33,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport
     public class ImportApprovedBooks : IImportApprovedBooks
     {
         private static readonly RegexReplace PadNumbers = new RegexReplace(@"\d+", n => n.Value.PadLeft(9, '0'), RegexOptions.Compiled);
+        private static readonly Regex DiscFolder = new Regex(@"(dis[ck]|cd)[\W_]*\d", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private readonly IUpgradeMediaFiles _bookFileUpgrader;
         private readonly IMediaFileService _mediaFileService;
@@ -132,7 +133,9 @@ namespace NzbDrone.Core.MediaFiles.BookImport
 
                 // Make sure part numbers are populated for audiobooks
                 // If all audio files and all part numbers are zero, set them by filename order
-                if (decisionList.All(b => MediaFileExtensions.AudioExtensions.Contains(Path.GetExtension(b.Item.Path)) && b.Item.Part == 0))
+                // Same if they start at one again on every disc
+                if (decisionList.All(b => MediaFileExtensions.AudioExtensions.Contains(Path.GetExtension(b.Item.Path))) &&
+                    (decisionList.All(b => b.Item.Part == 0) || PartsRepeatOnEveryDisc(decisionList)))
                 {
                     var part = 1;
                     foreach (var d in decisionList.OrderBy(x => PadNumbers.Replace(x.Item.Path)))
@@ -383,6 +386,21 @@ namespace NzbDrone.Core.MediaFiles.BookImport
             }
 
             return importResults;
+        }
+
+        private static bool PartsRepeatOnEveryDisc(List<ImportDecision<LocalBook>> decisions)
+        {
+            var parts = decisions.Select(d =>
+            {
+                var folder = Path.GetDirectoryName(d.Item.Path);
+                var disc = DiscFolder.IsMatch(Path.GetFileName(folder)) ? folder : d.Item.FileTrackInfo?.DiscNumber.ToString();
+
+                return (Disc: disc, d.Item.Part);
+            }).ToList();
+
+            // a part that repeats within one disc is another copy, and only the best copy is imported
+            return parts.Distinct().Count() == parts.Count &&
+                   parts.Select(p => p.Part).Distinct().Count() < parts.Count;
         }
 
         private Author EnsureAuthorAdded(List<ImportDecision<LocalBook>> decisions, List<Author> addedAuthors)

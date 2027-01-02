@@ -208,5 +208,37 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             ExceptionVerification.IgnoreWarns();
         }
+
+        [Test]
+        public void should_import_every_file_of_an_audiobook_with_several_discs()
+        {
+            Directory.CreateDirectory(Path.Combine(_downloadFolder, "CD1"));
+            Directory.CreateDirectory(Path.Combine(_downloadFolder, "CD2"));
+
+            var decisions = new List<ImportDecision<LocalBook>>
+            {
+                GivenDownload(Path.Combine("CD2", "1.mp3"), 1),
+                GivenDownload(Path.Combine("CD1", "1.mp3"), 1),
+                GivenDownload(Path.Combine("CD1", "2.mp3"), 2)
+            };
+
+            var results = Subject.Import(decisions, true);
+
+            results.Should().OnlyContain(r => r.Result == ImportResultType.Imported);
+            Directory.GetFiles(_bookFolder).OrderBy(x => x).Select(File.ReadAllText)
+                .Should().Equal("new " + Path.Combine("CD1", "1.mp3"), "new " + Path.Combine("CD1", "2.mp3"), "new " + Path.Combine("CD2", "1.mp3"));
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        [Test]
+        public void should_import_one_copy_of_an_audiobook_file()
+        {
+            var results = Subject.Import(new List<ImportDecision<LocalBook>> { GivenDownload("a.mp3"), GivenDownload("copy of a.mp3") }, true);
+
+            results.Should().ContainSingle(r => r.Result == ImportResultType.Imported);
+
+            ExceptionVerification.IgnoreWarns();
+        }
     }
 }
