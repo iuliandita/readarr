@@ -210,8 +210,12 @@ function HistoryDetails(props) {
     const {
       customFormatScore,
       droppedPath,
-      importedPath
+      importedPath,
+      downloadClient,
+      downloadClientName
     } = data;
+
+    const downloadClientNameInfo = downloadClientName ?? downloadClient;
 
     return (
       <DescriptionList>
@@ -238,6 +242,23 @@ function HistoryDetails(props) {
               data={importedPath}
             /> :
             null
+        }
+
+        {
+          downloadClientNameInfo ?
+            <DescriptionListItem
+              title={translate('DownloadClient')}
+              data={downloadClientNameInfo}
+            /> :
+            null
+        }
+
+        {
+          !!downloadId &&
+            <DescriptionListItem
+              title={translate('GrabID')}
+              data={downloadId}
+            />
         }
 
         {

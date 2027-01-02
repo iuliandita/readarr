@@ -164,7 +164,7 @@ class AuthorDetailsHeader extends Component {
             <div className={styles.details}>
               <div>
                 {
-                  ratings.value ?
+                  ratings.votes ?
                     <HeartRating
                       rating={ratings.value}
                       iconSize={20}
