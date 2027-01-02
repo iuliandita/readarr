@@ -98,6 +98,12 @@ $hoverScale: 1.05;
   transition: opacity 0;
 }
 
+@media (hover: none) {
+  .controls {
+    visibility: hidden;
+  }
+}
+
 .action {
   composes: button from '~Components/Link/IconButton.css';
 

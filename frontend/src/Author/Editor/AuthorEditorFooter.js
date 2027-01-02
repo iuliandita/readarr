@@ -123,6 +123,14 @@ class AuthorEditorFooter extends Component {
     this.setState({ isTagsModalOpen: false });
   };
 
+  onMoveModalClose = () => {
+    this.setState({
+      isConfirmMoveModalOpen: false,
+      destinationRootFolder: null,
+      rootFolderPath: NO_CHANGE
+    });
+  };
+
   onSaveRootFolderPress = () => {
     this.setState({
       isConfirmMoveModalOpen: false,
@@ -333,6 +341,7 @@ class AuthorEditorFooter extends Component {
         <MoveAuthorModal
           destinationRootFolder={destinationRootFolder}
           isOpen={isConfirmMoveModalOpen}
+          onModalClose={this.onMoveModalClose}
           onSavePress={this.onSaveRootFolderPress}
           onMoveAuthorPress={this.onMoveAuthorPress}
         />
