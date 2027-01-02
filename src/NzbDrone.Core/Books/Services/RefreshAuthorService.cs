@@ -5,9 +5,11 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
+using NzbDrone.Core.Blocklisting;
 using NzbDrone.Core.Books.Commands;
 using NzbDrone.Core.Books.Events;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Download.History;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.History;
 using NzbDrone.Core.ImportLists.Exclusions;
@@ -40,6 +42,8 @@ namespace NzbDrone.Core.Books
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IMediaFileService _mediaFileService;
         private readonly IHistoryService _historyService;
+        private readonly IDownloadHistoryService _downloadHistoryService;
+        private readonly IBlocklistService _blocklistService;
         private readonly IRootFolderService _rootFolderService;
         private readonly ICheckIfAuthorShouldBeRefreshed _checkIfAuthorShouldBeRefreshed;
         private readonly IMonitorNewBookService _monitorNewBookService;
@@ -58,6 +62,8 @@ namespace NzbDrone.Core.Books
                                     IManageCommandQueue commandQueueManager,
                                     IMediaFileService mediaFileService,
                                     IHistoryService historyService,
+                                    IDownloadHistoryService downloadHistoryService,
+                                    IBlocklistService blocklistService,
                                     IRootFolderService rootFolderService,
                                     ICheckIfAuthorShouldBeRefreshed checkIfAuthorShouldBeRefreshed,
                                     IMonitorNewBookService monitorNewBookService,
@@ -76,6 +82,8 @@ namespace NzbDrone.Core.Books
             _commandQueueManager = commandQueueManager;
             _mediaFileService = mediaFileService;
             _historyService = historyService;
+            _downloadHistoryService = downloadHistoryService;
+            _blocklistService = blocklistService;
             _rootFolderService = rootFolderService;
             _checkIfAuthorShouldBeRefreshed = checkIfAuthorShouldBeRefreshed;
             _monitorNewBookService = monitorNewBookService;
@@ -199,12 +207,15 @@ namespace NzbDrone.Core.Books
             var books = _bookService.GetBooksByAuthor(local.Id);
             books.ForEach(x => x.AuthorMetadataId = target.AuthorMetadataId);
             _bookService.UpdateMany(books);
-            _authorService.DeleteAuthor(local.Id, false);
 
-            // Update history entries to new id
+            // Update history entries to new id, before the delete below removes what still has the old one
             var items = _historyService.GetByAuthor(local.Id, null);
             items.ForEach(x => x.AuthorId = target.Id);
             _historyService.UpdateMany(items);
+            _downloadHistoryService.MoveToAuthor(local.Id, target.Id);
+            _blocklistService.MoveToAuthor(local.Id, target.Id);
+
+            _authorService.DeleteAuthor(local.Id, false);
 
             // We know we need to update tags as author id has changed
             return UpdateResult.UpdateTags;

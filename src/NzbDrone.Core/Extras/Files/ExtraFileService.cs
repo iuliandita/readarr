@@ -27,6 +27,7 @@ namespace NzbDrone.Core.Extras.Files
 
     public abstract class ExtraFileService<TExtraFile> : IExtraFileService<TExtraFile>,
                                                          IHandleAsync<AuthorDeletedEvent>,
+                                                         IHandleAsync<BookDeletedEvent>,
                                                          IHandle<BookFileDeletedEvent>
         where TExtraFile : ExtraFile, new()
     {
@@ -101,6 +102,20 @@ namespace NzbDrone.Core.Extras.Files
             _repository.DeleteForAuthor(message.Author.Id);
         }
 
+        public void HandleAsync(BookDeletedEvent message)
+        {
+            if (!message.DeleteFiles)
+            {
+                return;
+            }
+
+            foreach (var bookFile in message.Book.BookFiles.Value)
+            {
+                DeleteFromDisk(bookFile);
+                _repository.DeleteForBookFile(bookFile.Id);
+            }
+        }
+
         public void Handle(BookFileDeletedEvent message)
         {
             var bookFile = message.BookFile;
@@ -109,25 +124,34 @@ namespace NzbDrone.Core.Extras.Files
             {
                 _logger.Debug("Removing track file from DB as part of cleanup routine, not deleting extra files from disk.");
             }
+            else if (message.Reason == DeleteMediaFileReason.ManualOverride)
+            {
+                _logger.Debug("Book file stays on disk as part of manual override, not deleting extra files from disk.");
+            }
             else
             {
-                var author = bookFile.Author.Value;
-
-                foreach (var extra in _repository.GetFilesByBookFile(bookFile.Id))
-                {
-                    var path = Path.Combine(author.Path, extra.RelativePath);
-
-                    if (_diskProvider.FileExists(path))
-                    {
-                        // Send to the recycling bin so they can be recovered if necessary
-                        var subfolder = _diskProvider.GetParentFolder(author.Path).GetRelativePath(_diskProvider.GetParentFolder(path));
-                        _recycleBinProvider.DeleteFile(path, subfolder);
-                    }
-                }
+                DeleteFromDisk(bookFile);
             }
 
             _logger.Debug("Deleting Extra from database for track file: {0}", bookFile);
             _repository.DeleteForBookFile(bookFile.Id);
+        }
+
+        private void DeleteFromDisk(BookFile bookFile)
+        {
+            var author = bookFile.Author.Value;
+
+            foreach (var extra in _repository.GetFilesByBookFile(bookFile.Id))
+            {
+                var path = Path.Combine(author.Path, extra.RelativePath);
+
+                if (_diskProvider.FileExists(path))
+                {
+                    // Send to the recycling bin so they can be recovered if necessary
+                    var subfolder = _diskProvider.GetParentFolder(author.Path).GetRelativePath(_diskProvider.GetParentFolder(path));
+                    _recycleBinProvider.DeleteFile(path, subfolder);
+                }
+            }
         }
     }
 }

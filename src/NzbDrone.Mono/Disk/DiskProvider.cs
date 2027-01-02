@@ -306,6 +306,11 @@ namespace NzbDrone.Mono.Disk
 
             if (sourceInfo.IsSymbolicLink)
             {
+                if (File.Exists(destination))
+                {
+                    throw new FileAlreadyExistsException("File already exists", destination);
+                }
+
                 var isSameDir = UnixPath.GetDirectoryName(source) == UnixPath.GetDirectoryName(destination);
                 var symlinkInfo = (UnixSymbolicLinkInfo)sourceInfo;
                 var symlinkPath = symlinkInfo.ContentsPath;

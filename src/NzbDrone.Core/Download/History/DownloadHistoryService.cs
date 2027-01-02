@@ -14,6 +14,7 @@ namespace NzbDrone.Core.Download.History
         bool DownloadAlreadyImported(string downloadId);
         DownloadHistory GetLatestDownloadHistoryItem(string downloadId);
         DownloadHistory GetLatestGrab(string downloadId);
+        void MoveToAuthor(int sourceAuthorId, int targetAuthorId);
     }
 
     public class DownloadHistoryService : IDownloadHistoryService,
@@ -251,6 +252,13 @@ namespace NzbDrone.Core.Download.History
             history.Data.Add("DownloadClientName", message.DownloadClientInfo.Name);
 
             _repository.Insert(history);
+        }
+
+        public void MoveToAuthor(int sourceAuthorId, int targetAuthorId)
+        {
+            var items = _repository.FindByAuthorId(sourceAuthorId);
+            items.ForEach(i => i.AuthorId = targetAuthorId);
+            _repository.UpdateMany(items);
         }
 
         public void Handle(AuthorDeletedEvent message)

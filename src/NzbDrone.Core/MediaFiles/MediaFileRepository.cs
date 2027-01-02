@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NzbDrone.Common;
+using NzbDrone.Common.Disk;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Messaging.Events;
@@ -18,8 +19,7 @@ namespace NzbDrone.Core.MediaFiles
         List<BookFile> GetFilesWithBasePath(string path);
         List<BookFile> GetFileWithPath(List<string> paths);
         BookFile GetFileWithPath(string path);
-        void DeleteFilesByBook(int bookId);
-        void UnlinkFilesByBook(int bookId);
+        void UnlinkOrphanedFiles();
     }
 
     public class MediaFileRepository : BasicRepository<BookFile>, IMediaFileRepository
@@ -91,15 +91,10 @@ namespace NzbDrone.Core.MediaFiles
                                               .Where<BookFile>(t => t.EditionId == 0)).ToList();
         }
 
-        public void DeleteFilesByBook(int bookId)
+        public void UnlinkOrphanedFiles()
         {
-            var fileIds = GetFilesByBook(bookId).Select(x => x.Id).ToList();
-            Delete(x => fileIds.Contains(x.Id));
-        }
-
-        public void UnlinkFilesByBook(int bookId)
-        {
-            var files = GetFilesByBook(bookId);
+            // The book and its editions are gone by the time its files are unlinked, so they can't be found through the book
+            var files = Query(Builder().Where<BookFile>(f => f.EditionId > 0).Where("\"Editions\".\"Id\" IS NULL"));
             files.ForEach(x => x.EditionId = 0);
             SetFields(files, f => f.EditionId);
         }
@@ -108,7 +103,11 @@ namespace NzbDrone.Core.MediaFiles
         {
             // ensure path ends with a single trailing path separator to avoid matching partial paths
             var safePath = path.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            return _database.Query<BookFile>(new SqlBuilder(_database.DatabaseType).Where<BookFile>(x => x.Path.StartsWith(safePath))).ToList();
+
+            // The database compares with LIKE, which ignores case and treats _ and % as wildcards
+            return _database.Query<BookFile>(new SqlBuilder(_database.DatabaseType).Where<BookFile>(x => x.Path.StartsWith(safePath)))
+                .Where(x => x.Path.StartsWith(safePath, DiskProviderBase.PathStringComparison))
+                .ToList();
         }
 
         public BookFile GetFileWithPath(string path)

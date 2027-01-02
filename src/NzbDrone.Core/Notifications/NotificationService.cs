@@ -94,6 +94,12 @@ namespace NzbDrone.Core.Notifications
                 return true;
             }
 
+            if (author == null)
+            {
+                _logger.Debug("The author is unknown, so the tags of {0} can't match. Notification will not be sent.", definition.Name);
+                return false;
+            }
+
             if (definition.Tags.Intersect(author.Tags).Any())
             {
                 _logger.Debug("Notification and author have one or more intersecting tags.");
@@ -362,7 +368,7 @@ namespace NzbDrone.Core.Notifications
             {
                 try
                 {
-                    if (ShouldHandleAuthor(notification.Definition, message.TrackedDownload.RemoteBook.Author))
+                    if (ShouldHandleAuthor(notification.Definition, message.TrackedDownload?.RemoteBook?.Author))
                     {
                         notification.OnDownloadFailure(downloadFailedMessage);
                         _notificationStatusService.RecordSuccess(notification.Definition.Id);
@@ -388,7 +394,7 @@ namespace NzbDrone.Core.Notifications
             {
                 try
                 {
-                    if (ShouldHandleAuthor(notification.Definition, message.TrackedDownload.RemoteBook.Author))
+                    if (ShouldHandleAuthor(notification.Definition, message.TrackedDownload?.RemoteBook?.Author))
                     {
                         notification.OnImportFailure(downloadMessage);
                         _notificationStatusService.RecordSuccess(notification.Definition.Id);

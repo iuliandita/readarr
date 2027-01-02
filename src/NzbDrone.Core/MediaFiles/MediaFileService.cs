@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.IO.Abstractions;
 using System.Linq;
 using NLog;
 using NzbDrone.Common;
+using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Books.Events;
 using NzbDrone.Core.Datastore.Events;
 using NzbDrone.Core.MediaFiles.Events;
@@ -213,7 +215,7 @@ namespace NzbDrone.Core.MediaFiles
 
             foreach (var file in files)
             {
-                var newPath = message.DestinationPath + file.Path.Substring(message.SourcePath.Length);
+                var newPath = Path.Combine(message.DestinationPath, message.SourcePath.GetRelativePath(file.Path));
                 file.Path = newPath;
             }
 
@@ -224,11 +226,11 @@ namespace NzbDrone.Core.MediaFiles
         {
             if (message.DeleteFiles)
             {
-                _mediaFileRepository.DeleteFilesByBook(message.Book.Id);
+                _mediaFileRepository.DeleteMany(message.Book.BookFiles.Value);
             }
             else
             {
-                _mediaFileRepository.UnlinkFilesByBook(message.Book.Id);
+                _mediaFileRepository.UnlinkOrphanedFiles();
             }
         }
 

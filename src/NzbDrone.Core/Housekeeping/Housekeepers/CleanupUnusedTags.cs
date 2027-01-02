@@ -20,7 +20,8 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
         {
             using var mapper = _database.OpenConnection();
             var usedTags = new[] { "Authors", "Notifications", "DelayProfiles", "ReleaseProfiles", "ImportLists", "Indexers", "DownloadClients" }
-                .SelectMany(v => GetUsedTags(v, mapper))
+                .SelectMany(v => GetUsedTags(v, "Tags", mapper))
+                .Concat(GetUsedTags("RootFolders", "DefaultTags", mapper))
                 .Distinct()
                 .ToArray();
 
@@ -43,9 +44,9 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
             }
         }
 
-        private int[] GetUsedTags(string table, IDbConnection mapper)
+        private int[] GetUsedTags(string table, string column, IDbConnection mapper)
         {
-            return mapper.Query<List<int>>($"SELECT DISTINCT \"Tags\" FROM \"{table}\" WHERE NOT \"Tags\" = '[]' AND NOT \"Tags\" IS NULL")
+            return mapper.Query<List<int>>($"SELECT DISTINCT \"{column}\" FROM \"{table}\" WHERE NOT \"{column}\" = '[]' AND NOT \"{column}\" IS NULL")
                 .SelectMany(x => x)
                 .Distinct()
                 .ToArray();

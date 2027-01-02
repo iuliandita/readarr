@@ -258,7 +258,7 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Author CleanName}"] = m => CleanTitle(author.Name);
             tokenHandlers["{Author NameThe}"] = m => TitleThe(author.Name);
             tokenHandlers["{Author SortName}"] = m => author?.Metadata?.Value?.NameLastFirst ?? string.Empty;
-            tokenHandlers["{Author NameFirstCharacter}"] = m => TitleThe(author.Name).Substring(0, 1).FirstCharToUpper();
+            tokenHandlers["{Author NameFirstCharacter}"] = m => StringInfo.GetNextTextElement(TitleThe(author.Name)).FirstCharToUpper();
 
             if (author.Metadata.Value.Disambiguation != null)
             {

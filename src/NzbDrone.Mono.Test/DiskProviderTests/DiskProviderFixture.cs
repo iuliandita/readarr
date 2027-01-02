@@ -113,6 +113,30 @@ namespace NzbDrone.Mono.Test.DiskProviderTests
         }
 
         [Test]
+        public void should_keep_the_file_at_the_destination_when_moving_a_symlink()
+        {
+            var tempFolder = GetTempFilePath();
+            Directory.CreateDirectory(tempFolder);
+
+            var file = Path.Combine(tempFolder, "target.txt");
+            var source = Path.Combine(tempFolder, "symlink_source.txt");
+            var destination = Path.Combine(tempFolder, "existing.txt");
+
+            File.WriteAllText(file, "Some content");
+            File.WriteAllText(destination, "Other content");
+
+            new UnixSymbolicLinkInfo(source).CreateSymbolicLinkTo(file);
+
+            var transferService = new DiskTransferService(Subject, TestLogger);
+
+            Assert.Throws<FileAlreadyExistsException>(() => transferService.TransferFile(source, destination, TransferMode.Move));
+
+            File.ReadAllText(source).Should().Be("Some content");
+            File.Exists(destination).Should().BeTrue();
+            File.ReadAllText(destination).Should().Be("Other content");
+        }
+
+        [Test]
         public void should_copy_symlink()
         {
             var tempFolder = GetTempFilePath();

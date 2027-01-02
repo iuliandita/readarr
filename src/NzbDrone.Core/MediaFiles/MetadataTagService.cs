@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Abstractions;
@@ -50,14 +51,22 @@ namespace NzbDrone.Core.MediaFiles
 
         public void WriteTags(BookFile bookFile, bool newDownload, bool force = false)
         {
-            var extension = Path.GetExtension(bookFile.Path);
-            if (MediaFileExtensions.AudioExtensions.Contains(extension))
+            try
             {
-                _audioTagService.WriteTags(bookFile, newDownload, force);
+                var extension = Path.GetExtension(bookFile.Path);
+                if (MediaFileExtensions.AudioExtensions.Contains(extension))
+                {
+                    _audioTagService.WriteTags(bookFile, newDownload, force);
+                }
+                else if (bookFile.CalibreId > 0)
+                {
+                    _eBookTagService.WriteTags(bookFile, newDownload, force);
+                }
             }
-            else if (bookFile.CalibreId > 0)
+            catch (Exception ex)
             {
-                _eBookTagService.WriteTags(bookFile, newDownload, force);
+                // Called while importing, when the file is already in place. Failing here would leave it out of the database.
+                _logger.Warn(ex, "Unable to write tags to {0}", bookFile.Path);
             }
         }
 

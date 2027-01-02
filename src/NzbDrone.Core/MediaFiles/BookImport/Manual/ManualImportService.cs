@@ -402,10 +402,13 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Manual
                     }
                 }
 
-                var importedCount = groupedTrackedDownload.Select(c => c.ImportResult)
-                    .Count(c => c.Result == ImportResultType.Imported);
+                var importResults = groupedTrackedDownload.Select(c => c.ImportResult).ToList();
+                var importedCount = importResults.Where(c => c.Result == ImportResultType.Imported)
+                    .Select(c => c.ImportDecision.Item.Book.Id)
+                    .Distinct()
+                    .Count();
                 var downloadItemCount = Math.Max(1, trackedDownload.RemoteBook?.Books.Count ?? 1);
-                var allItemsImported = importedCount >= downloadItemCount;
+                var allItemsImported = importedCount >= downloadItemCount && !CompletedDownloadService.HasMissingParts(importResults);
 
                 if (allItemsImported)
                 {
