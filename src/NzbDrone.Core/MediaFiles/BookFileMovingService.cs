@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NLog;
+using NzbDrone.Common;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Core.Books;
@@ -18,6 +21,7 @@ namespace NzbDrone.Core.MediaFiles
         BookFile MoveBookFile(BookFile bookFile, Author author);
         BookFile MoveBookFile(BookFile bookFile, LocalBook localBook);
         BookFile CopyBookFile(BookFile bookFile, LocalBook localBook);
+        void EnsureCanTransfer(BookFile bookFile, LocalBook localBook, List<string> replacedPaths);
     }
 
     public class BookFileMovingService : IMoveBookFiles
@@ -96,6 +100,22 @@ namespace NzbDrone.Core.MediaFiles
 
             _logger.Debug("Copying book file: {0} to {1}", bookFile.Path, filePath);
             return TransferFile(bookFile, localBook.Author, localBook.Book, filePath, TransferMode.Copy);
+        }
+
+        public void EnsureCanTransfer(BookFile bookFile, LocalBook localBook, List<string> replacedPaths)
+        {
+            if (!_diskProvider.FileExists(bookFile.Path))
+            {
+                throw new FileNotFoundException("Book file path does not exist", bookFile.Path);
+            }
+
+            var newFileName = _buildFileNames.BuildBookFileName(localBook.Author, localBook.Edition, bookFile);
+            var filePath = _buildFileNames.BuildBookFilePath(localBook.Author, localBook.Edition, newFileName, Path.GetExtension(localBook.Path));
+
+            if (_diskProvider.FileExists(filePath) && !replacedPaths.Contains(filePath, PathEqualityComparer.Instance))
+            {
+                throw new DestinationAlreadyExistsException($"Destination {filePath} already exists.");
+            }
         }
 
         private BookFile TransferFile(BookFile bookFile, Author author, Book book, string destinationFilePath, TransferMode mode)

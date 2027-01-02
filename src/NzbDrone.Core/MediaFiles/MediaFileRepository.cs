@@ -18,7 +18,6 @@ namespace NzbDrone.Core.MediaFiles
         List<BookFile> GetFilesWithBasePath(string path);
         List<BookFile> GetFileWithPath(List<string> paths);
         BookFile GetFileWithPath(string path);
-        void DeleteFilesByBook(int bookId);
         void UnlinkFilesByBook(int bookId);
     }
 
@@ -89,12 +88,6 @@ namespace NzbDrone.Core.MediaFiles
             // another Select(typeof(BookFile)) duplicates every column.
             return _database.Query<BookFile>(new SqlBuilder(_database.DatabaseType)
                                               .Where<BookFile>(t => t.EditionId == 0)).ToList();
-        }
-
-        public void DeleteFilesByBook(int bookId)
-        {
-            var fileIds = GetFilesByBook(bookId).Select(x => x.Id).ToList();
-            Delete(x => fileIds.Contains(x.Id));
         }
 
         public void UnlinkFilesByBook(int bookId)

@@ -168,5 +168,23 @@ namespace NzbDrone.Core.Test.MusicTests.BookRepositoryTests
                 .Excluding(ctx => ctx.Type.IsGenericType && ctx.Type.GetGenericTypeDefinition() == typeof(LazyLoaded<>))
                 .Excluding(x => x.AuthorId)
                 .Excluding(x => x.ForeignEditionId);
+
+        [Test]
+        public void should_find_next_and_last_book_when_books_were_not_added_in_release_order()
+        {
+            Book Add(string id, int days)
+            {
+                var book = new Book { Title = id, ForeignBookId = id, TitleSlug = id, CleanTitle = id, AuthorMetadataId = 99, ReleaseDate = DateTime.UtcNow.AddDays(days) };
+                return _bookRepo.Insert(book);
+            }
+
+            Add("older", -2);
+            var last = Add("newer", -1);
+            Add("far", 2);
+            var next = Add("near", 1);
+
+            _bookRepo.GetLastBooks(new[] { 99 }).Should().ContainSingle().Which.Id.Should().Be(last.Id);
+            _bookRepo.GetNextBooks(new[] { 99 }).Should().ContainSingle().Which.Id.Should().Be(next.Id);
+        }
     }
 }

@@ -309,6 +309,27 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         }
 
         [Test]
+        public void should_not_mark_as_imported_if_several_files_of_one_book_were_imported_but_another_book_was_not()
+        {
+            var books = Builder<Book>.CreateListOfSize(2).BuildList();
+
+            _trackedDownload.RemoteBook.Books = books;
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>()))
+                .Returns(new List<ImportResult>
+                {
+                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = @"C:\TestPath\Book1.Part1.mp3", Book = books[0], Author = _author })),
+                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = @"C:\TestPath\Book1.Part2.mp3", Book = books[0], Author = _author })),
+                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = @"C:\TestPath\Book2.mp3", Book = books[1], Author = _author }), "Test Failure")
+                });
+
+            Subject.Import(_trackedDownload);
+
+            AssertNotImported();
+        }
+
+        [Test]
         public void should_mark_as_imported_if_all_episodes_were_imported_including_history()
         {
             var books = Builder<Book>.CreateListOfSize(2).BuildList();

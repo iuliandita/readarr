@@ -129,7 +129,8 @@ namespace NzbDrone.Core.Download
         public bool VerifyImport(TrackedDownload trackedDownload, List<ImportResult> importResults)
         {
             var allItemsImported = importResults.Where(c => c.Result == ImportResultType.Imported)
-                                                   .Select(c => c.ImportDecision.Item.Book)
+                                                   .Select(c => c.ImportDecision.Item.Book?.Id)
+                                                   .Distinct()
                                                    .Count() >= Math.Max(1, trackedDownload.RemoteBook?.Books.Count ?? 1);
 
             if (allItemsImported)
