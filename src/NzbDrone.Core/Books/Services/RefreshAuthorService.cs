@@ -349,6 +349,12 @@ namespace NzbDrone.Core.Books
             }
         }
 
+        // The list is loaded before the first author is refreshed, which can be hours ago. Saving that copy would undo later changes.
+        private Author GetCurrent(Author author)
+        {
+            return _authorService.GetAuthor(author.Id);
+        }
+
         private void RefreshSelectedAuthors(List<int> authorIds, bool isNew, CommandTrigger trigger)
         {
             var updated = false;
@@ -359,7 +365,7 @@ namespace NzbDrone.Core.Books
                 try
                 {
                     var data = GetSkyhookData(author.ForeignAuthorId);
-                    updated |= RefreshEntityInfo(author, null, data, true, false, null);
+                    updated |= RefreshEntityInfo(GetCurrent(author), null, data, true, false, null);
                 }
                 catch (Exception e)
                 {
@@ -409,7 +415,7 @@ namespace NzbDrone.Core.Books
                         {
                             LogProgress(author);
                             var data = GetSkyhookData(author.ForeignAuthorId);
-                            updated |= RefreshEntityInfo(author, null, data, manualTrigger, false, message.LastStartTime);
+                            updated |= RefreshEntityInfo(GetCurrent(author), null, data, manualTrigger, false, message.LastStartTime);
                         }
                         catch (Exception e)
                         {

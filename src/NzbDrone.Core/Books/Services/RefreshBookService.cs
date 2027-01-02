@@ -323,6 +323,28 @@ namespace NzbDrone.Core.Books
             Debug.Assert(!children.Future.Any() || children.Future.Count(x => x.Monitored) == 1, "one edition monitored");
         }
 
+        private void RelinkFiles(SortedChildren children)
+        {
+            var monitored = children.Future.FirstOrDefault(x => x.Monitored);
+
+            if (monitored == null)
+            {
+                return;
+            }
+
+            // the files still belong to this book when their edition disappears from the metadata
+            foreach (var edition in children.Old)
+            {
+                var files = _mediaFileService.GetFilesByEdition(edition.Id);
+
+                if (files.Any())
+                {
+                    files.ForEach(x => x.EditionId = monitored.Id);
+                    _mediaFileService.Update(files);
+                }
+            }
+        }
+
         protected override bool RefreshChildren(SortedChildren localChildren, List<Edition> remoteChildren, Author remoteData, bool forceChildRefresh, bool forceUpdateFileTags, DateTime? lastUpdate)
         {
             // make sure only one of the releases ends up monitored
@@ -331,6 +353,8 @@ namespace NzbDrone.Core.Books
             localChildren.All.ForEach(x => _logger.Trace($"release: {x} monitored: {x.Monitored}"));
 
             _editionService.InsertMany(localChildren.Added);
+
+            RelinkFiles(localChildren);
 
             return _refreshEditionService.RefreshEditionInfo(localChildren.Added, localChildren.Updated, localChildren.Merged, localChildren.Deleted, localChildren.UpToDate, remoteChildren, forceUpdateFileTags);
         }
@@ -369,6 +393,11 @@ namespace NzbDrone.Core.Books
         {
             var data = GetSkyhookData(book);
 
+            if (data == null)
+            {
+                return false;
+            }
+
             return RefreshBookInfo(book, data.Books, data, false);
         }
 
@@ -378,7 +407,14 @@ namespace NzbDrone.Core.Books
 
             foreach (var book in books)
             {
-                RefreshBookInfo(book);
+                try
+                {
+                    RefreshBookInfo(book);
+                }
+                catch (Exception e)
+                {
+                    _logger.Error(e, "Couldn't refresh info for {0}", book);
+                }
             }
         }
 

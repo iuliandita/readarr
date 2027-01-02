@@ -60,6 +60,10 @@ namespace NzbDrone.Core.Test.MusicTests
                   .Setup(s => s.GetAuthors(new List<int> { _author.Id }))
                   .Returns(new List<Author> { _author });
 
+            Mocker.GetMock<IAuthorService>(MockBehavior.Strict)
+                  .Setup(s => s.GetAuthor(_author.Id))
+                  .Returns(_author);
+
             Mocker.GetMock<IBookService>(MockBehavior.Strict)
                 .Setup(s => s.InsertMany(It.IsAny<List<Book>>()));
 
@@ -156,6 +160,31 @@ namespace NzbDrone.Core.Test.MusicTests
 
             VerifyEventPublished<AuthorUpdatedEvent>();
             VerifyEventPublished<AuthorRefreshCompleteEvent>();
+        }
+
+        [Test]
+        public void should_keep_changes_made_while_the_refresh_was_running()
+        {
+            var newAuthorInfo = _author.JsonClone();
+            newAuthorInfo.Metadata = _author.Metadata.Value.JsonClone();
+            newAuthorInfo.Books = _remoteBooks;
+
+            GivenNewAuthorInfo(newAuthorInfo);
+            GivenBooksForRefresh(_books);
+            AllowAuthorUpdate();
+
+            var edited = _author.JsonClone();
+            edited.Metadata = _author.Metadata.Value;
+            edited.Series = _author.Series.Value;
+            edited.QualityProfileId = 42;
+            Mocker.GetMock<IAuthorService>(MockBehavior.Strict)
+                .Setup(s => s.GetAuthor(_author.Id))
+                .Returns(edited);
+
+            Subject.Execute(new RefreshAuthorCommand(_author.Id));
+
+            Mocker.GetMock<IAuthorService>()
+                .Verify(v => v.UpdateAuthor(It.Is<Author>(a => a.QualityProfileId == 42), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]
