@@ -394,6 +394,39 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTagServiceFixture
         }
 
         [Test]
+        public void should_remove_an_original_year_that_is_not_in_the_metadata()
+        {
+            GivenFileCopy("nin.mp3");
+
+            var bookFile = GivenPopulatedTrackfile(0);
+            bookFile.Path = _copiedFile;
+            bookFile.Edition.Value.Book.Value.ReleaseDate = new DateTime(2001, 1, 1);
+            Subject.WriteTags(bookFile, false, true);
+
+            bookFile.Edition.Value.Book.Value.ReleaseDate = null;
+            Subject.WriteTags(bookFile, false, true);
+
+            Subject.ReadAudioTag(_copiedFile).OriginalReleaseDate.Should().BeNull();
+        }
+
+        [Test]
+        public void should_keep_the_cover_without_reporting_a_change_when_there_is_no_new_one()
+        {
+            GivenFileCopy("nin.mp3");
+
+            var bookFile = GivenPopulatedTrackfile(0);
+            bookFile.Path = _copiedFile;
+            var tag = Subject.GetTrackMetadata(bookFile);
+            tag.ImageFile = Path.Combine(_testdir, "nin.png");
+            tag.Write(_copiedFile);
+
+            var onDisk = Subject.ReadAudioTag(_copiedFile);
+
+            onDisk.ImageSize.Should().BePositive();
+            onDisk.Diff(Subject.GetTrackMetadata(bookFile)).Should().BeEmpty();
+        }
+
+        [Test]
         public void should_not_fail_reading_metadata_with_dates_omitted()
         {
             GivenFileCopy("nin.mp3");

@@ -485,9 +485,9 @@ namespace NzbDrone.Core.MediaFiles
                     OriginalReleaseDate.Value.Month == 1 &&
                     OriginalReleaseDate.Value.Day == 1)
                 {
-                    if (OriginalReleaseDate.Value.Year != other.OriginalReleaseDate.Value.Year)
+                    if (OriginalReleaseDate.Value.Year != other.OriginalReleaseDate?.Year)
                     {
-                        output.Add("Original Year", Tuple.Create(OriginalReleaseDate.Value.Year.ToString(), other.OriginalReleaseDate.Value.Year.ToString()));
+                        output.Add("Original Year", Tuple.Create(OriginalReleaseDate.Value.Year.ToString(), other.OriginalReleaseDate?.Year.ToString()));
                     }
                 }
                 else
@@ -508,7 +508,8 @@ namespace NzbDrone.Core.MediaFiles
                 output.Add("Genres", Tuple.Create(string.Join(" / ", Genres), string.Join(" / ", other.Genres)));
             }
 
-            if (ImageSize != other.ImageSize)
+            // without a new cover the existing one is kept, see Write
+            if (other.ImageSize > 0 && ImageSize != other.ImageSize)
             {
                 output.Add("Image Size", Tuple.Create(ImageSize.ToString(), other.ImageSize.ToString()));
             }

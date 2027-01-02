@@ -160,6 +160,23 @@ namespace NzbDrone.Core.Test.MediaFiles
         }
 
         [Test]
+        public void should_import_the_file_when_its_tags_can_not_be_written()
+        {
+            Mocker.GetMock<IAudioTagService>()
+                .Setup(s => s.WriteTags(It.IsAny<BookFile>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                .Throws(new InvalidOperationException());
+            Mocker.SetConstant<IMetadataTagService>(Mocker.Resolve<MetadataTagService>());
+            Mocker.SetConstant<IUpgradeMediaFiles>(Mocker.Resolve<UpgradeMediaFileService>());
+
+            var results = Subject.Import(new List<ImportDecision<LocalBook>> { GivenDownload("a.mp3") }, true);
+
+            results.Should().OnlyContain(r => r.Result == ImportResultType.Imported);
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.AddMany(It.Is<List<BookFile>>(f => f.Count == 1)), Times.Once());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        [Test]
         public void should_keep_the_old_files_when_a_later_part_is_gone()
         {
             var old = GivenLibraryFile("Book.mp3");
