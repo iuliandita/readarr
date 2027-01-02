@@ -89,6 +89,16 @@ namespace NzbDrone.Core.MediaFiles
 
         public void DeleteTrackFile(BookFile bookFile, string subfolder = "")
         {
+            DeleteFileIfPresent(bookFile, subfolder);
+
+            // Delete the track file from the database to clean it up even if the file was already deleted
+            _mediaFileService.Delete(bookFile, DeleteMediaFileReason.Manual);
+
+            _eventAggregator.PublishEvent(new DeleteCompletedEvent());
+        }
+
+        private void DeleteFileIfPresent(BookFile bookFile, string subfolder = "")
+        {
             var fullPath = bookFile.Path;
 
             if (fullPath.IsPathValid(PathValidationType.CurrentOs))
@@ -106,11 +116,6 @@ namespace NzbDrone.Core.MediaFiles
                 // row so the library can be cleaned up through the API.
                 _logger.Warn("Skipping file deletion, stored path is not a valid path: {0}", fullPath);
             }
-
-            // Delete the track file from the database to clean it up even if the file was already deleted
-            _mediaFileService.Delete(bookFile, DeleteMediaFileReason.Manual);
-
-            _eventAggregator.PublishEvent(new DeleteCompletedEvent());
         }
 
         private void DeleteFile(BookFile bookFile, string subfolder = "")
@@ -204,7 +209,7 @@ namespace NzbDrone.Core.MediaFiles
             {
                 foreach (var file in message.Book.BookFiles.Value)
                 {
-                    DeleteFile(file);
+                    DeleteFileIfPresent(file);
                 }
             }
         }

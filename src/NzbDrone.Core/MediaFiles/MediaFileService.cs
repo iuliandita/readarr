@@ -228,7 +228,7 @@ namespace NzbDrone.Core.MediaFiles
             }
             else
             {
-                _mediaFileRepository.UnlinkFilesByBook(message.Book.Id);
+                _mediaFileRepository.UnlinkOrphanedFiles();
             }
         }
 
