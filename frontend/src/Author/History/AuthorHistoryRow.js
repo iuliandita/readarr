@@ -89,6 +89,10 @@ class AuthorHistoryRow extends Component {
       isMarkAsFailedModalOpen
     } = this.state;
 
+    if (!book) {
+      return null;
+    }
+
     return (
       <TableRow>
         <HistoryEventTypeCell
@@ -180,7 +184,7 @@ AuthorHistoryRow.propTypes = {
   downloadId: PropTypes.string,
   fullAuthor: PropTypes.bool.isRequired,
   author: PropTypes.object.isRequired,
-  book: PropTypes.object.isRequired,
+  book: PropTypes.object,
   onMarkAsFailedPress: PropTypes.func.isRequired
 };
 
