@@ -58,6 +58,7 @@ function HistoryDetails(props) {
     eventType,
     sourceTitle,
     data,
+    downloadId,
     shortDateFormat,
     timeFormat
   } = props;
@@ -70,7 +71,6 @@ function HistoryDetails(props) {
       nzbInfoUrl,
       downloadClient,
       downloadClientName,
-      downloadId,
       age,
       ageHours,
       ageMinutes,
@@ -178,6 +178,14 @@ function HistoryDetails(props) {
         />
 
         {
+          !!downloadId &&
+            <DescriptionListItem
+              title={translate('GrabID')}
+              data={downloadId}
+            />
+        }
+
+        {
           indexer ?
             <DescriptionListItem
               title={translate('Indexer')}
@@ -202,8 +210,12 @@ function HistoryDetails(props) {
     const {
       customFormatScore,
       droppedPath,
-      importedPath
+      importedPath,
+      downloadClient,
+      downloadClientName
     } = data;
+
+    const downloadClientNameInfo = downloadClientName ?? downloadClient;
 
     return (
       <DescriptionList>
@@ -230,6 +242,23 @@ function HistoryDetails(props) {
               data={importedPath}
             /> :
             null
+        }
+
+        {
+          downloadClientNameInfo ?
+            <DescriptionListItem
+              title={translate('DownloadClient')}
+              data={downloadClientNameInfo}
+            /> :
+            null
+        }
+
+        {
+          !!downloadId &&
+            <DescriptionListItem
+              title={translate('GrabID')}
+              data={downloadId}
+            />
         }
 
         {
@@ -371,7 +400,6 @@ function HistoryDetails(props) {
       releaseGroup,
       nzbInfoUrl,
       downloadClient,
-      downloadId,
       age,
       ageHours,
       ageMinutes,
@@ -463,6 +491,14 @@ function HistoryDetails(props) {
         />
 
         {
+          !!downloadId &&
+            <DescriptionListItem
+              title={translate('GrabID')}
+              data={downloadId}
+            />
+        }
+
+        {
           !!message &&
             <DescriptionListItem
               title={translate('Message')}
@@ -488,6 +524,7 @@ HistoryDetails.propTypes = {
   eventType: PropTypes.string.isRequired,
   sourceTitle: PropTypes.string.isRequired,
   data: PropTypes.object.isRequired,
+  downloadId: PropTypes.string,
   shortDateFormat: PropTypes.string.isRequired,
   timeFormat: PropTypes.string.isRequired
 };

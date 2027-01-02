@@ -211,7 +211,7 @@ class Notification extends Component {
         }
 
         {
-          !onGrab && !onReleaseImport && !onRename && !onBookRetag && !onHealthIssue && !onDownloadFailure && !onImportFailure ?
+          !onGrab && !onReleaseImport && !onRename && !onBookRetag && !onAuthorAdded && !onAuthorDelete && !onBookDelete && !onBookFileDelete && !onHealthIssue && !onDownloadFailure && !onImportFailure && !onApplicationUpdate ?
             <Label
               kind={kinds.DISABLED}
               outline={true}

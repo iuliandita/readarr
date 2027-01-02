@@ -69,6 +69,7 @@ class SpinnerErrorButton extends Component {
         } = testResult;
 
         if (wasSuccessful || hasWarning || hasError) {
+          clearTimeout(this._testResultTimeout);
           this._testResultTimeout = setTimeout(this.resetState, 3000);
         }
       });

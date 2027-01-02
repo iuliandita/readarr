@@ -50,6 +50,10 @@ class EditAuthorModalContent extends Component {
     }
   };
 
+  onMoveModalClose = () => {
+    this.setState({ isConfirmMoveModalOpen: false });
+  };
+
   onMoveAuthorPress = () => {
     this.setState({ isConfirmMoveModalOpen: false });
 
@@ -226,6 +230,7 @@ class EditAuthorModalContent extends Component {
           originalPath={originalPath}
           destinationPath={path.value}
           isOpen={this.state.isConfirmMoveModalOpen}
+          onModalClose={this.onMoveModalClose}
           onSavePress={this.onSavePress}
           onMoveAuthorPress={this.onMoveAuthorPress}
         />
