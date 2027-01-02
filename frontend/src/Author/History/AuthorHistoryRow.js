@@ -81,6 +81,7 @@ class AuthorHistoryRow extends Component {
       customFormatScore,
       date,
       data,
+      downloadId,
       book
     } = this.props;
 
@@ -135,6 +136,7 @@ class AuthorHistoryRow extends Component {
                 eventType={eventType}
                 sourceTitle={sourceTitle}
                 data={data}
+                downloadId={downloadId}
               />
             }
             position={tooltipPositions.LEFT}
@@ -175,6 +177,7 @@ AuthorHistoryRow.propTypes = {
   customFormatScore: PropTypes.number.isRequired,
   date: PropTypes.string.isRequired,
   data: PropTypes.object.isRequired,
+  downloadId: PropTypes.string,
   fullAuthor: PropTypes.bool.isRequired,
   author: PropTypes.object.isRequired,
   book: PropTypes.object.isRequired,
